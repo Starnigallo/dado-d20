@@ -38,16 +38,17 @@ def opened(context, site, path="", errors=None):
 def ready(g): g.wait_for_function("window.__d20 && __d20.fx && __d20.fx.full", timeout=30000); g.evaluate("document.fonts.ready")   # the page of build.py dev, with its pictures
 
 
-class Finger:
+class Finger:   # each touch carries its own time, as on a phone, so that a slow machine does not make a flick slow
     def __init__(self, context, page): self.cdp = context.new_cdp_session(page)
-    def send(self, kind, *at): self.cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": y} for x, y in at]})
-    def down(self, x, y): self.send("touchStart", (x, y))
-    def to(self, x, y): self.send("touchMove", (x, y))
-    def up(self): self.send("touchEnd")
-    def flick(self, x, y, dx, dy, steps=6):
-        self.down(x, y)
-        for i in range(1, steps + 1): self.to(x + dx * i / steps, y + dy * i / steps); time.sleep(0.012)
-        self.up()
+    def send(self, kind, at=None, when=None): self.cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": at[0], "y": at[1]}] if at else [], "timestamp": when or time.time()})
+    def down(self, x, y, when=None): self.send("touchStart", (x, y), when)
+    def to(self, x, y, when=None): self.send("touchMove", (x, y), when)
+    def up(self, when=None): self.send("touchEnd", None, when)
+    def flick(self, x, y, dx, dy, steps=6, down=True):   # from x, y in 12 thousandths of a second for each step
+        t = time.time()
+        if down: self.down(x, y, t)
+        for i in range(1, steps + 1): self.to(x + dx * i / steps, y + dy * i / steps, t + i * 0.012)
+        self.up(t + steps * 0.012 + 0.004)
 
 
 class Checks:

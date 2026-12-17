@@ -477,9 +477,9 @@ function draw(sharp) {
 
 // THE GAME
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), keep = { get(k, d) { try { return JSON.parse(localStorage.getItem('d20-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('d20-' + k, JSON.stringify(v)); } catch {} } };
-let mode = 'rest', lately = [], shown = 0, turn = null, hint = 0;
+let mode = 'rest', lately = [], /* the last 4 throws, the newest first. Each is written as soon as the die lies still */ shown = 0, turn = null, hint = 0;
 const hand = { id: null, x: 0, y: 0, from: null, trail: [] }, HINT = 'Lancia il dado con il ' + (matchMedia('(pointer: coarse)').matches ? 'dito' : 'mouse');
-const tellPast = () => { const box = $('past'), list = lately.slice(1, 4); box.setAttribute('aria-label', list.length ? 'Tiri precedenti: ' + list.join(', ') : ''); box.replaceChildren(...list.map((n, i) => { const s = document.createElement('span'); s.textContent = n; s.style.opacity = 1 - i * 0.2; return s; })); };
+const tellPast = () => { const box = $('past'), list = lately; box.setAttribute('aria-label', list.length ? 'Ultimi tiri: ' + list.join(', ') : ''); box.replaceChildren(...list.map((n, i) => { const s = document.createElement('span'); s.textContent = n; s.style.opacity = 1 - i * 0.2; return s; })); };
 const facing = (n, turnBy) => {   // the number n on top, read from below, turned a little
   const x = RIGHT[n - 1], y = UP[n - 1], z = NORMALS[n - 1], m = [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]], t = m[0] + m[4] + m[8];
   let q; if (t > 0) { const s = Math.sqrt(t + 1) * 2; q = [(m[5] - m[7]) / s, (m[6] - m[2]) / s, (m[1] - m[3]) / s, s / 4]; }
@@ -508,7 +508,7 @@ function simulate(dt) {
   for (; acc >= h; acc -= h) {
     if (mode === 'hand') hold(h);
     else if (mode === 'fly') { move(die, h, half[0], half[1], knock); if (die.still > 0.12) flat(); }
-    else if (mode === 'flat') { const s = Math.min(h, turn.left); die.q = spin(die.q, turn.w.map(x => x / 0.12), s); die.p[2] += (die.r * H - die.p[2]) * 0.06; turn.left -= s; if (turn.left <= 1e-6) { die.p[2] = die.r * H; die.v = [0, 0, 0]; die.w = [0, 0, 0]; mode = 'rest'; tell(turn.n, thrown); pick ||= 0.001; } }
+    else if (mode === 'flat') { const s = Math.min(h, turn.left); die.q = spin(die.q, turn.w.map(x => x / 0.12), s); die.p[2] += (die.r * H - die.p[2]) * 0.06; turn.left -= s; if (turn.left <= 1e-6) { die.p[2] = die.r * H; die.v = [0, 0, 0]; die.w = [0, 0, 0]; mode = 'rest'; tell(turn.n, thrown || turn.n !== lately[0]); pick ||= 0.001; } }
   }
   if (epic.on) epicStep(dt);
   const k = 1 - Math.exp(-dt * 4.5), light = mode === 'rest' || mode === 'epic' ? shown : 0, lit = +(light > 0); pick += (lit - pick) * k; if (Math.abs(lit - pick) < 0.004) pick = lit; hot += ((light === 20) - hot) * k; cold += ((light === 1) - cold) * k;
@@ -539,7 +539,7 @@ function letGo(e) {
   if (mode !== 'hand') { if (mode === 'rest') remind(); return; }   // a tap does not roll
   const now = e.timeStamp, t = hand.trail.filter(p => now - p[2] < 130), a = t[0], b = t.at(-1), dt = a && b ? Math.max(b[2] - a[2], 12) / 1000 : 1, v = a && b && t.length > 1 ? [(b[0] - a[0]) / dt, (a[1] - b[1]) / dt] : [0, 0];
   if (e.type !== 'pointercancel' && Math.hypot(...v) > 160) return go(...v);
-  thrown = false; mode = 'fly'; die.v = die.v.map(x => x * 0.3); die.still = 0; wake();   // put down, not thrown
+  thrown = false; mode = 'fly'; die.v = die.v.map(x => x * 0.3); die.still = 0; wake();   // put down, not thrown: it counts only if another number comes up
 }
 canvas.addEventListener('pointerup', letGo); canvas.addEventListener('pointercancel', letGo); canvas.addEventListener('touchend', () => unlock());
 for (const kind of ['touchstart', 'touchmove', 'contextmenu', 'gesturestart']) canvas.addEventListener(kind, e => e.preventDefault(), { passive: false });

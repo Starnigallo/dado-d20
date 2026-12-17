@@ -17,11 +17,11 @@ def swap(a, b):
 
 
 numbers = json.loads(read("page/numbers.json"))
-HOOK = "window.__d20 = { epic, epicStart, nextScene, tell, get mode() { return mode; }, get fine() { return fine; }, gl, SCENES, die, get fx() { return fx; }, simulate, draw, say, go, top: () => topOf(die).n, NOISES, TURN, stage, get audio() { return audio; }, get air() { return air; } };\n"
+HOOK = "window.__d20 = { epic, epicStart, nextScene, tell, get mode() { return mode; }, get fine() { return fine; }, gl, SCENES, die, get fx() { return fx; }, simulate, draw, say, go, top: () => topOf(die).n, NOISES, TURN, stage, get audio() { return audio; }, get air() { return air; }, cover, openBox, get missed() { return missed; } };\n"
 for mark, text in {
     "@FONT@": read("page/cinzel.b64"), "@OAK@": read("page/oak.glsl"), "@SHADER@": read("page/shader.glsl").replace("@LIGHT@", read("page/light.glsl")),
     "@PUPPET-PLACE@": read("page/puppet-place.glsl"), "@PUPPET@": read("page/puppet.glsl"), "@SPARKS-PLACE@": read("page/sparks-place.glsl"), "@SPARKS@": read("page/sparks.glsl").replace("@LIGHT@", read("page/light.glsl")),
-    "@PHYSICS@": read("page/physics.js"), "@EPIC@": read("page/sounds.js").replace("@TURN@", ", ".join(f"{k}: {v}" for k, v in json.loads(read("page/loud.json")).items())).replace("/*CALLS*/", "if (window.__calls) window.__calls.push([name, how, window.__clock]); " if kind == "dev" else "") + "\n\n" + read("page/epic.js").replace("@ATLAS@", read("figures/atlas.json")) + "\n\n" + read("page/fumble.js"),
+    "@PHYSICS@": read("page/physics.js"), "@EPIC@": read("page/sounds.js").replace("@TURN@", ", ".join(f"{k}: {v}" for k, v in json.loads(read("page/loud.json")).items())).replace("/*CALLS*/", "if (window.__calls) window.__calls.push([name, how, window.__clock]); " if kind == "dev" else "") + "\n\n" + read("page/epic.js").replace("@ATLAS@", read("figures/atlas.json")) + "\n\n" + read("page/fumble.js") + "\n" + read("page/lid.js"),
     "@DIGITS@": json.dumps(numbers["figures"]), "@WIDTHS@": json.dumps(numbers["widths"]), "/*DEV*/\n": HOOK if kind == "dev" else "",
 }.items(): swap(mark, text)
 cuts = {f"fx-{k}.jpg": (root / f"fx-{k}.jpg").read_bytes() for k in "ab"}
@@ -46,10 +46,10 @@ swap('<meta name="theme-color"', '''<meta name="description" content="Una scatol
 <meta name="theme-color"''')
 urls = {name: f"{name}?v={hashlib.sha256(data).hexdigest()[:8]}" for name, data in cuts.items()}   # the version is in the address, so that a page never meets the pictures of another one
 for name, url in urls.items(): swap(f"'{name}'", f"'{url}'")
-swap("}\n</script>\n</body>", '''// a copy on the phone, for when there is no network. If a newer box arrives before the first throw, it comes at once
+swap("}\n</script>\n</body>", '''// a copy on the phone, for when there is no network. If a newer box arrives while this one is still shut, or with the sound off before the first throw, it comes at once
 const helper = navigator.serviceWorker; if (helper) {
   helper.register('sw.js').catch(() => {});
-  helper.addEventListener('message', e => { if (e.data !== 'new' || mode !== 'rest' || lately.length || hand.id !== null) return; try { if (sessionStorage.fresh) return; sessionStorage.fresh = 1; } catch { return; } location.reload(); });
+  helper.addEventListener('message', e => { if (e.data !== 'new' || mode !== 'shut' && (mode !== 'rest' || loud || lately.length || hand.id !== null)) return; try { if (sessionStorage.fresh) return; sessionStorage.fresh = 1; } catch { return; } location.reload(); });
   helper.startMessages?.(); helper.controller?.postMessage('news?');
 }
 }

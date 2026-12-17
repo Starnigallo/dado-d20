@@ -13,6 +13,11 @@ vec3 shown(vec3 base, vec3 n, vec3 p, float ao, float gloss, float tight) {   //
   for (int i = 0; i < 3; i++) if (uLit[i].w > 0.) c += gloss * ao * uLitC[i] * .4 * pow(max(dot(n, normalize(normalize(uLit[i].xyz - p) + v)), 0.), tight);
   vec2 z = here() / (uHalf + 40.); return c * max(1. - (.24 + .34 * uDim) * dot(z, z), .05);
 }
+float rod(vec2 p, vec2 a, vec2 b) { p -= a; b -= a; return length(p - b * clamp(dot(p, b) / dot(b, b), 0., 1.)); }
+float lines20(vec2 p) {   // how far a place is from the lines of a d20 that shows a face, 1 high from its middle to its top. It is the same 6 times over, so 1 slice is enough
+  float a = abs(mod(atan(p.x, p.y) + 1.0471976, 2.0943951) - 1.0471976); p = length(p) * vec2(sin(a), cos(a)); const vec2 A = vec2(0., 1.), B = vec2(.8660254, .5), C = vec2(0., .62);
+  return min(min(rod(p, A, B), rod(p, C, B * .31)), min(rod(p, C, A), rod(p, C, B)));
+}
 void main() {
   int kind = int(vHow.x + .5); vec2 q = vAt; float r = length(q), a = vCol.a; vec3 c = vCol.rgb;
   if (kind == 0) { float i = exp(-r * r * 5.) * .75 + .25 * pow(max(1. - r, 0.), 2.); O = vec4(c * i * a * step(r, 1.), 0.); }                                       // a soft light
@@ -40,9 +45,10 @@ void main() {
     vec3 c = k > .9 ? uEyes * (1.1 + .5 * n.z) : shown(base, n, p, B.g, gloss, k < .5 ? 26. : k < .7 ? 14. : 34.); O = vec4(film(c * vCol.rgb), 1.) * in_ * a;
   }
   else if (kind == 14) {                                                                                                                                              // half of a mouth of boards that shuts over the box, with an iron band: px from the middle, and px behind its lip
-    float Y = vAt.y, side = vHow.y, u = vHow.z, in_ = open() * smoothstep(-1., 1., Y); if (in_ <= 0.) discard; vec2 f = vec2(vAt.x, side * (Y + 6.)) * uDist / (uDist + uDeep) * .985, uv = vec2(uMid.x + f.x, uSize.y * uPx - uMid.y + f.y) / (uSize * uPx);
+    float Y = vAt.y, side = vHow.y, u = vHow.z, in_ = open() * smoothstep(-1., 1., Y); bool lid = fract(vHow.x) > .1; if (lid && Y < 1.) { O = vec4(0., 0., 0., open() * mix(.62 * smoothstep(-.55 * u, 0., Y) * smoothstep(-.55 * u, 0., Y), 1., smoothstep(-1., 1., Y))); if (Y < -1.) return; } if (in_ <= 0.) discard; vec2 f = vec2(vAt.x, side * (Y + 6.)) * uDist / (uDist + uDeep) * .985, uv = vec2(uMid.x + f.x, uSize.y * uPx - uMid.y + f.y) / (uSize * uPx);
     vec3 w = texture(uOak, uv).rgb, n = vec3(0., -side * .75 * smoothstep(.20 * u, 0., Y), 1.); w *= w; float y = Y - 1.42 * u, b = abs(y) - .21 * u, band = smoothstep(.8, -.8, b), ao = mix(1., .45, smoothstep(7., 0., abs(b)) * (1. - band)); vec2 rv = vec2(mod(vAt.x + .25 * u, .5 * u) - .25 * u, y) / (.088 * u); float rd = length(rv), nail = smoothstep(1.08, .95, rd);
     n.y += side * band * (smoothstep(-.06 * u, 0., y - .15 * u) - smoothstep(.06 * u, 0., y + .15 * u)) * .5; n = mix(n, vec3(rv.x, rv.y * side, .7), nail); vec3 base = mix(w, STEEL * (.55 + .5 * noise(vAt * .16)), band); ao *= mix(1., .5, band * (1. - nail) * smoothstep(1.7, 1.05, rd));
+    if (lid) { base = mix(base, STEEL * (.17 + .20 * noise(vAt * .16) + .16 * nail), band); float R = 1.02 * u, d = (lines20(vec2(vAt.x, side * Y) / R) - .036) * R, m = smoothstep(.7, -.7, d); vec2 g = vec2(dFdx(d), dFdy(d)); g /= length(g) + 1e-4; ao *= mix(1., .42, smoothstep(6., 0., d) * (1. - m)); n = mix(n, vec3(g * .85 * smoothstep(-2.6, -.2, d), 1.), m); base = mix(base, STEEL * (.60 + .4 * noise(vAt * .16)), m); band = mix(band * .42, .62, m); }   // the iron d20 over the gap
     O = vec4(film(shown(base, normalize(n), vec3(here(), uDeep), ao, .05 + .75 * band, 20.) * vCol.rgb), 1.) * in_ * a;
   }
   else if (kind == 15) {                                                                                                                                              // an eye: where it looks, and how far it is open

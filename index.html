@@ -34,6 +34,8 @@ canvas.held{cursor:grabbing}
 #sound:focus-visible{outline:2px solid #dfe3ea;outline-offset:-3px;border-radius:8px}
 #sound svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #sound[aria-pressed=false] .on,#sound[aria-pressed=true] .no{display:none}
+#sound.wait .on{animation:ask 1.1s ease-in-out infinite alternate}
+@keyframes ask{to{opacity:.12}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -391,6 +393,11 @@ vec3 shown(vec3 base, vec3 n, vec3 p, float ao, float gloss, float tight) {   //
   for (int i = 0; i < 3; i++) if (uLit[i].w > 0.) c += gloss * ao * uLitC[i] * .4 * pow(max(dot(n, normalize(normalize(uLit[i].xyz - p) + v)), 0.), tight);
   vec2 z = here() / (uHalf + 40.); return c * max(1. - (.24 + .34 * uDim) * dot(z, z), .05);
 }
+float rod(vec2 p, vec2 a, vec2 b) { p -= a; b -= a; return length(p - b * clamp(dot(p, b) / dot(b, b), 0., 1.)); }
+float lines20(vec2 p) {   // how far a place is from the lines of a d20 that shows a face, 1 high from its middle to its top. It is the same 6 times over, so 1 slice is enough
+  float a = abs(mod(atan(p.x, p.y) + 1.0471976, 2.0943951) - 1.0471976); p = length(p) * vec2(sin(a), cos(a)); const vec2 A = vec2(0., 1.), B = vec2(.8660254, .5), C = vec2(0., .62);
+  return min(min(rod(p, A, B), rod(p, C, B * .31)), min(rod(p, C, A), rod(p, C, B)));
+}
 void main() {
   int kind = int(vHow.x + .5); vec2 q = vAt; float r = length(q), a = vCol.a; vec3 c = vCol.rgb;
   if (kind == 0) { float i = exp(-r * r * 5.) * .75 + .25 * pow(max(1. - r, 0.), 2.); O = vec4(c * i * a * step(r, 1.), 0.); }                                       // a soft light
@@ -418,9 +425,10 @@ void main() {
     vec3 c = k > .9 ? uEyes * (1.1 + .5 * n.z) : shown(base, n, p, B.g, gloss, k < .5 ? 26. : k < .7 ? 14. : 34.); O = vec4(film(c * vCol.rgb), 1.) * in_ * a;
   }
   else if (kind == 14) {                                                                                                                                              // half of a mouth of boards that shuts over the box, with an iron band: px from the middle, and px behind its lip
-    float Y = vAt.y, side = vHow.y, u = vHow.z, in_ = open() * smoothstep(-1., 1., Y); if (in_ <= 0.) discard; vec2 f = vec2(vAt.x, side * (Y + 6.)) * uDist / (uDist + uDeep) * .985, uv = vec2(uMid.x + f.x, uSize.y * uPx - uMid.y + f.y) / (uSize * uPx);
+    float Y = vAt.y, side = vHow.y, u = vHow.z, in_ = open() * smoothstep(-1., 1., Y); bool lid = fract(vHow.x) > .1; if (lid && Y < 1.) { O = vec4(0., 0., 0., open() * mix(.62 * smoothstep(-.55 * u, 0., Y) * smoothstep(-.55 * u, 0., Y), 1., smoothstep(-1., 1., Y))); if (Y < -1.) return; } if (in_ <= 0.) discard; vec2 f = vec2(vAt.x, side * (Y + 6.)) * uDist / (uDist + uDeep) * .985, uv = vec2(uMid.x + f.x, uSize.y * uPx - uMid.y + f.y) / (uSize * uPx);
     vec3 w = texture(uOak, uv).rgb, n = vec3(0., -side * .75 * smoothstep(.20 * u, 0., Y), 1.); w *= w; float y = Y - 1.42 * u, b = abs(y) - .21 * u, band = smoothstep(.8, -.8, b), ao = mix(1., .45, smoothstep(7., 0., abs(b)) * (1. - band)); vec2 rv = vec2(mod(vAt.x + .25 * u, .5 * u) - .25 * u, y) / (.088 * u); float rd = length(rv), nail = smoothstep(1.08, .95, rd);
     n.y += side * band * (smoothstep(-.06 * u, 0., y - .15 * u) - smoothstep(.06 * u, 0., y + .15 * u)) * .5; n = mix(n, vec3(rv.x, rv.y * side, .7), nail); vec3 base = mix(w, STEEL * (.55 + .5 * noise(vAt * .16)), band); ao *= mix(1., .5, band * (1. - nail) * smoothstep(1.7, 1.05, rd));
+    if (lid) { base = mix(base, STEEL * (.17 + .20 * noise(vAt * .16) + .16 * nail), band); float R = 1.02 * u, d = (lines20(vec2(vAt.x, side * Y) / R) - .036) * R, m = smoothstep(.7, -.7, d); vec2 g = vec2(dFdx(d), dFdy(d)); g /= length(g) + 1e-4; ao *= mix(1., .42, smoothstep(6., 0., d) * (1. - m)); n = mix(n, vec3(g * .85 * smoothstep(-2.6, -.2, d), 1.), m); base = mix(base, STEEL * (.60 + .4 * noise(vAt * .16)), m); band = mix(band * .42, .62, m); }   // the iron d20 over the gap
     O = vec4(film(shown(base, normalize(n), vec3(here(), uDeep), ao, .05 + .75 * band, 20.) * vCol.rgb), 1.) * in_ * a;
   }
   else if (kind == 15) {                                                                                                                                              // an eye: where it looks, and how far it is open
@@ -568,7 +576,7 @@ function draw(sharp) {
   if (epic.on && epic.parts.length) figures(w, h);
   gl.useProgram(main.p); at = main.where; place(w, h); shine();
   gl.uniform1f(at.uHot, hot); gl.uniform1f(at.uRed, cold); gl.uniform2f(at.uPick, won - 1, pick); gl.uniform3f(at.uC, ...(epic.on && epic.gone ? [0, 1e5, 0] : die.p)); gl.uniformMatrix3fv(at.uR, false, turned(die.q));
-  gl.drawArrays(gl.TRIANGLES, 0, 3); if (epic.on) lights(w, h);
+  gl.drawArrays(gl.TRIANGLES, 0, 3); if (cover.on) { if (!epic.on) epic.quads = []; leaves(); } if (epic.on || cover.on) lights(w, h);
 }
 
 // THE GAME
@@ -606,13 +614,13 @@ function simulate(dt) {
     else if (mode === 'fly') { move(die, h, half[0], half[1], knock); if (die.still > 0.12) flat(); }
     else if (mode === 'flat') { const s = Math.min(h, turn.left); die.q = spin(die.q, turn.w.map(x => x / 0.12), s); die.p[2] += (die.r * H - die.p[2]) * 0.06; turn.left -= s; if (turn.left <= 1e-6) { die.p[2] = die.r * H; die.v = [0, 0, 0]; die.w = [0, 0, 0]; mode = 'rest'; sfx('seat'); tell(turn.n, thrown || turn.n !== lately[0]); pick ||= 0.001; } }
   }
-  if (epic.on) epicStep(dt);
+  if (epic.on) epicStep(dt); slide(dt);
   const k = 1 - Math.exp(-dt * 4.5), light = mode === 'rest' || mode === 'epic' ? shown : 0, lit = +(light > 0); pick += (lit - pick) * k; if (Math.abs(lit - pick) < 0.004) pick = lit; hot += ((light === 20) - hot) * k; cold += ((light === 1) - cold) * k;
   if (Math.abs((light === 20) - hot) < 0.004) hot = +(light === 20); if (Math.abs((light === 1) - cold) < 0.004) cold = +(light === 1);
 }
-const busy = () => mode !== 'rest' || epic.on || hot % 1 || cold % 1 || pick % 1;
+const busy = () => mode !== 'rest' && mode !== 'shut' || cover.t >= 0 || epic.on || hot % 1 || cold % 1 || pick % 1;
 function frame(now) {
-  raf = 0; const dt = Math.min((now - last) / 1000, 0.05); last = now;
+  raf = 0; const dt = clamp((now - last) / 1000, 0, 0.05); last = now;   // a frame can begin a little before the touch that asked for it
   if (busy()) { if (dt > 0.026) slow++; else fast++; if (slow > 8 && slow > fast) { fine[+epic.on] = Math.max(fine[+epic.on] * 0.82, 0.5); slow = fast = 0; } else if (fast > 90) slow = fast = 0; }   // a slow phone gets a coarser picture while the die moves
   simulate(dt); breeze(); const more = busy(); draw(!more); if (more) raf = requestAnimationFrame(frame);
 }
@@ -623,7 +631,7 @@ function go(vx, vy) {
   wake();
 }
 canvas.addEventListener('pointerdown', e => {
-  if (hand.id !== null || e.button > 0) return; e.preventDefault(); canvas.focus({ preventScroll: true }); unlock();
+  if (hand.id !== null || e.button > 0 || mode === 'shut') return; e.preventDefault(); canvas.focus({ preventScroll: true });
   hand.id = e.pointerId; try { canvas.setPointerCapture(e.pointerId); } catch {} Object.assign(hand, { x: e.clientX, y: e.clientY, from: [e.clientX, e.clientY], trail: [[e.clientX, e.clientY, e.timeStamp]] });
 });
 canvas.addEventListener('pointermove', e => {
@@ -631,22 +639,37 @@ canvas.addEventListener('pointermove', e => {
   if (mode !== 'hand' && Math.hypot(hand.x - hand.from[0], hand.y - hand.from[1]) > 8) { if (epic.on) { epic.leaving = true; hush(); } sfx('lift'); mode = 'hand'; canvas.className = 'held'; plate.classList.add('off'); clearTimeout(hint); wake(); }
 });
 function letGo(e) {
-  if (e.pointerId !== hand.id) return; hand.id = null; canvas.className = ''; unlock();
+  if (e.pointerId !== hand.id) return; hand.id = null; canvas.className = '';
   if (mode !== 'hand') { if (mode === 'rest') remind(); return; }   // a tap does not roll
   const now = e.timeStamp, t = hand.trail.filter(p => now - p[2] < 130), a = t[0], b = t.at(-1), dt = a && b ? Math.max(b[2] - a[2], 12) / 1000 : 1, v = a && b && t.length > 1 ? [(b[0] - a[0]) / dt, (a[1] - b[1]) / dt] : [0, 0];
   if (e.type !== 'pointercancel' && Math.hypot(...v) > 160) return go(...v);
   thrown = false; mode = 'fly'; die.v = die.v.map(x => x * 0.3); die.still = 0; wake();   // put down, not thrown: it counts only if another number comes up
 }
-canvas.addEventListener('pointerup', letGo); canvas.addEventListener('pointercancel', letGo); canvas.addEventListener('touchend', () => unlock());
-for (const kind of ['touchstart', 'touchmove', 'contextmenu', 'gesturestart']) canvas.addEventListener(kind, e => e.preventDefault(), { passive: false });
-canvas.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && mode === 'rest') { e.preventDefault(); unlock(); plate.classList.add('off'); die.p[2] = die.r * 1.8; const a = Math.random() * 2 * Math.PI, s = die.r * (22 + 18 * Math.random()); go(Math.cos(a) * s, Math.sin(a) * s); } });
-function remind() { sfx('tap'); clearTimeout(hint); const n = shown; say(HINT); hint = setTimeout(() => { if (mode === 'rest' && n) tell(n, false); }, 1800); }
+canvas.addEventListener('pointerup', letGo); canvas.addEventListener('pointercancel', letGo);
+for (const kind of ['touchstart', 'touchmove', 'contextmenu', 'gesturestart']) canvas.addEventListener(kind, e => { if (kind !== 'touchstart' || !loud || alive()) e.preventDefault(); }, { passive: false });   // until it can be heard, a touch may become a click: that counts as a tap everywhere
+canvas.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && mode === 'rest') { e.preventDefault(); plate.classList.add('off'); die.p[2] = die.r * 1.8; const a = Math.random() * 2 * Math.PI, s = die.r * (22 + 18 * Math.random()); go(Math.cos(a) * s, Math.sin(a) * s); } });
+function hintFor(text, ms) { clearTimeout(hint); const n = shown; say(text); hint = setTimeout(() => { if (mode === 'rest') { if (n) tell(n, false); else say(HINT); } }, ms); }
+function remind() { sfx('tap'); hintFor(HINT, 1800); }
 
-// THE SOUND. A phone lets a page be heard only after a touch
-let audio = null, loud = keep.get('sound', true);
-function unlock() { if (!loud) return; try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); audio.onstatechange = () => { if (audio?.state === 'running') wakeUp(); }; } if (audio.state !== 'running') audio.resume().catch(() => {}); } catch { audio = null; } }
+// THE SOUND. A phone lets a page be heard only after a tap. On an iPhone a finger that moves over 45 points, or stays over 0.75 s, makes none (WKTouchEventsGestureRecognizer), and neither does a throw
+let audio = null, loud = keep.get('sound', true), asked = 0, beat = [0, 0], missed = false;   // asked: when a tap first asked for sound in vain. beat: when the audio clock was last looked at, and what it said. missed: the sound is on, and nothing can be heard
+const alive = () => audio?.state === 'running', tapped = () => navigator.userActivation?.isActive ?? true;
+const channel = type => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch {} };   // 'playback' is heard also while the iPhone is silent, as music is. Without it the silent switch mutes the page
+function unlock() {
+  if (!loud) return; const now = performance.now(), may = tapped(); channel('playback');
+  try {
+    if (audio && may) {   // it should be heard by now, and its clock stands still, or it never woke up: a new one is made
+      let dead = asked && now - asked > 2500; if (alive()) { dead = false; if (now - beat[0] > 900) { dead = audio.currentTime - beat[1] < 0.05; beat = [now, audio.currentTime]; } }
+      if (dead) { audio.onstatechange = null; audio.close().catch(() => {}); audio = null; } }
+    if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); asked = 0; beat = [now, 0]; audio.onstatechange = () => { if (!alive()) return; asked = 0; beat = [performance.now(), audio.currentTime]; if (cover.go) cover.go(); else if (!wakeUp() && missed) sfx('turnOn'); heed(); }; }
+    if (!alive()) { if (may && !asked) { asked = now; setTimeout(() => { if (asked && !alive() && loud && !document.hidden) { heed(); if (mode === 'rest') hintFor('Suono bloccato', 3200); } }, 2600); } audio.resume().catch(() => {}); }
+  } catch { audio = null; } }
+function heed() { missed = loud && !alive() && mode !== 'shut'; sound.classList.toggle('wait', missed); }   // the loudspeaker on the rim blinks as long as it waits for a tap
+for (const kind of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(kind, () => unlock(), true);
 const sound = $('sound'), tellSound = () => sound.setAttribute('aria-pressed', loud);
-sound.addEventListener('click', () => { if (loud) sfx('press'); loud = !loud; keep.set('sound', loud); tellSound(); if (loud) { unlock(); setTimeout(() => sfx('turnOn'), 60); } else hush(); }); tellSound();
+sound.addEventListener('click', () => {
+  if (missed && asked && performance.now() - asked < 1200) return;   // it waited for a tap, and this was one
+  if (loud) sfx('press'); loud = !loud; keep.set('sound', loud); tellSound(); if (loud) { missed = true; unlock(); if (alive()) sfx('turnOn'); } else { hush(); asked = 0; setTimeout(() => { if (!loud) { audio?.suspend().catch(() => {}); channel('auto'); } }, 250); if (mode === 'shut') openBox(); } heed(); }); tellSound();
 
 // THE SOUNDS, all made here out of tones and noise. They go through 1 limiter, and a little of each comes back from the room
 let hall = null, rush = null, show = null;   // show: the sounds of the scene that runs. They stop when the die is taken out of it
@@ -693,6 +716,7 @@ const NOISES = {
   bad(a, t, out) { const p = pen(a, t, out); [[0, 1], [0.21, 0.89]].forEach(([at, k]) => { for (const f of [146.8, 155.6, 293.7, 311.1, 440]) p.tone('sawtooth', at, [[0, f * k], [0.5, f * k * 0.97]], [[0.006, 0.20], [0.20, 0.10], [at ? 0.9 : 0.24, 0]], (() => { const f2 = sieve(a, 'lowpass', t + at, [[0, 2200], [0.4, 420]], 1); f2.connect(out); return f2; })()); p.tone('sine', at, [[0, 190 * k], [0.12, 92 * k]], [[0.003, 0.9], [0.4, 0]]); p.hiss(at, 'lowpass', 900, 0.7, [[0.002, 0.7], [0.08, 0]]); }); },
   // ---- wood, air, metal and water ----
   creak(a, t, out, v = 1, len = 1) { const p = pen(a, t, out); p.rub(0, v, len, [[0, 26], [len * 0.35, 64], [len * 0.6, 38], [len, 52]], [[430, 11, 1.5], [940, 13, 1.3], [1720, 12, 0.9], [2650, 10, 0.4]]); p.hiss(0, 'lowpass', 190, 0.8, [[len * 0.3, 0.5 * v], [len, 0]]); some(5, () => p.hiss(rand(0, len * 0.9), 'bandpass', rand(900, 2400), 3, [[0.001, rand(0.5, 1.3) * v], [0.018, 0]])); },
+  unlatch(a, t, out, v = 1) { const p = pen(a, t, out); [[0, 1, 1], [0.075, 0.8, 0.86], [0.12, 0.5, 1.12]].forEach(([at, g, k]) => { p.hiss(at, 'bandpass', 3600, 1.2, [[0.0008, 1.1 * g * v], [0.010, 0]]); for (const [f, h, l] of [[870, 0.34, 0.09], [1930, 0.30, 0.13], [3270, 0.18, 0.08], [5150, 0.08, 0.05]]) p.tone('sine', at, f * k, [[0.001, h * g * v], [l, 0]]); }); p.tone('triangle', 0.075, [[0, 260], [0.06, 170]], [[0.001, 0.7 * v], [0.09, 0]]); },   // an iron latch
   rumble(a, t, out, v = 1, len = 1) { const p = pen(a, t, out), g = level(a, 0.6); g.connect(out); p.stir(0, len, 26, 0.55, g.gain); p.hiss(0, 'lowpass', 340, 0.8, [[len * 0.3, 1.2 * v], [len * 0.8, 1 * v], [len, 0]], g); p.hiss(0, 'bandpass', [[0, 620], [len, 820]], 2, [[len * 0.3, 0.8 * v], [len * 0.8, 0.7 * v], [len, 0]], g); },
   whoosh(a, t, out, v = 1, len = 0.4) { const p = pen(a, t, out); p.hiss(0, 'bandpass', [[0, 300], [len * 0.55, 1500], [len, 380]], 1.2, [[len * 0.5, 1 * v], [len, 0]]); p.hiss(0, 'bandpass', [[0, 900], [len * 0.55, 3600], [len, 900]], 1.2, [[len * 0.55, 0.35 * v], [len, 0]]); },
   howl(a, t, out, v = 1, len = 5) { for (const [f, g, hz] of [[430, 1, 0.7], [760, 0.6, 1.1], [1350, 0.28, 0.9]]) { const s = wind(a, t, len), b = sieve(a, 'bandpass', t, f, 7); chain(wind(a, t, len, hz / 44100 * 2), level(a, f * 0.55), b.frequency); chain(s, b, swell(a, t, [[len * 0.2, 1.6 * g * v], [len * 0.45, 0.8 * g * v], [len * 0.7, 1.5 * g * v], [len, 0]]), out); } },
@@ -789,13 +813,13 @@ const NOISES = {
   crickets(a, t, out, v = 1, len = 2) { const p = pen(a, t, out); for (let at = 0; at < len - 0.2; at += 0.52) some(4, i => { for (const [f, g] of [[4300, 0.6], [4460, 0.35]]) p.tone('sine', at + i * 0.042, f, [[0.010, g * v], [0.018, g * v], [0.030, 0]]); }); },
 };
 // how much each one is turned up, so that on a phone's small loudspeaker a blow is a blow and a whisper a whisper. src/tests/sounds.py works it out
-const TURN = { knock: 1.0, lift: 0.49, toss: 0.32, seat: 0.39, engrave: 0.16, quill: 0.14, tap: 0.32, press: 0.3, charge: 0.13, turnOn: 0.17, good: 0.28, bad: 0.39, creak: 0.47, rumble: 0.26, whoosh: 0.21, howl: 0.21, hum: 0.06, shing: 0.15, armour: 0.23, clatter: 0.25, toll: 0.28, water: 0.24, bubbles: 0.19, splash: 0.21, slap: 0.34, slither: 0.24, boom: 0.2, arc: 0.06, fallIn: 0.22, flyOut: 0.39, glint: 0.17, clang: 0.58, choir: 0.44, roar: 0.36, growl: 0.3, snort: 0.45, gasp: 0.24, crash: 0.33, stomp: 0.58, horn: 0.38, slash: 0.25, magic: 0.39, sizzle: 0.11, cackle: 0.59, shout: 0.5, drum: 0.48, coins: 0.54, fire: 0.18, embers: 0.5, flap: 0.28, scales: 0.86, teeth: 0.44, slurp: 0.21, chomp: 0.32, crunch: 0.44, blink: 0.34, gulp: 0.2, burp: 0.38, spit: 0.35, laugh: 0.45, bones: 0.26, reap: 0.25, soul: 0.08, moan: 0.22, squeeze: 0.27, clack: 0.38, doors: 0.4, fall: 0.08, thudFar: 0.5, drip: 0.25, shiver: 0.48, boing: 0.28, spell: 0.19, fizz: 0.33, poof: 0.26, cluck: 0.49, squawk: 0.19, flaps: 0.42, claw: 0.45, strain: 0.25, plop: 0.38, inflate: 0.11, crack: 0.62, burst: 0.32, snap: 0.23, whirl: 0.24, bonk: 0.3, trombone: 0.31, crickets: 0.06 };
+const TURN = { knock: 1.0, lift: 0.46, toss: 0.3, seat: 0.36, engrave: 0.15, quill: 0.13, tap: 0.3, press: 0.29, charge: 0.12, turnOn: 0.16, good: 0.26, bad: 0.36, creak: 0.46, unlatch: 0.43, rumble: 0.25, whoosh: 0.2, howl: 0.16, hum: 0.06, shing: 0.14, armour: 0.22, clatter: 0.23, toll: 0.27, water: 0.23, bubbles: 0.24, splash: 0.2, slap: 0.35, slither: 0.32, boom: 0.2, arc: 0.05, fallIn: 0.22, flyOut: 0.38, glint: 0.16, clang: 0.53, choir: 0.51, roar: 0.32, growl: 0.27, snort: 0.41, gasp: 0.22, crash: 0.33, stomp: 0.56, horn: 0.36, slash: 0.22, magic: 0.34, sizzle: 0.09, cackle: 0.57, shout: 0.47, drum: 0.45, coins: 0.44, fire: 0.18, embers: 0.47, flap: 0.26, scales: 0.61, teeth: 0.42, slurp: 0.23, chomp: 0.3, crunch: 0.38, blink: 0.32, gulp: 0.19, burp: 0.36, spit: 0.34, laugh: 0.42, bones: 0.21, reap: 0.24, soul: 0.07, moan: 0.2, squeeze: 0.27, clack: 0.35, doors: 0.35, fall: 0.08, thudFar: 0.47, drip: 0.23, shiver: 0.44, boing: 0.26, spell: 0.18, fizz: 0.39, poof: 0.24, cluck: 0.46, squawk: 0.18, flaps: 0.4, claw: 0.4, strain: 0.27, plop: 0.36, inflate: 0.1, crack: 0.57, burst: 0.3, snap: 0.22, whirl: 0.22, bonk: 0.28, trombone: 0.3, crickets: 0.06 };
 let lastKnock = 0, rising = null, late = null;   // late: the last sound that was asked for while the phone was still mute
 function sfx(name, ...how) {
   if (epic.running && epic.leaving) return; const f = NOISES[name]; if (!f || !audio || !loud) return; if (audio.state !== 'running') { late = [performance.now(), name, how]; return; }
   const main = stage(audio), to = level(audio, TURN[name] ?? 1); if (epic.running && (!show || show.context !== audio || show.gone)) { show = audio.createGain(); show.connect(main); }
   to.connect(epic.running ? show : main); f(audio, audio.currentTime + 0.005, to, ...how); }
-const wakeUp = () => { const l = late; late = null; if (l && performance.now() - l[0] < 400) sfx(l[1], ...l[2]); };
+const wakeUp = () => { const l = late; late = null; if (!l || l[1] === 'tap' || performance.now() - l[0] > 400) return false; sfx(l[1], ...l[2]); return true; };
 function knock(strength, onWall) { if (strength < 0.8) return; if (audio) { const now = audio.currentTime; if (now - lastKnock < 0.014) return; lastKnock = now; } sfx('knock', strength, onWall); }
 function rise(up) {   // while the plate is held down a tone climbs. It stops when the finger goes
   if (rising) { rising.gain.setTargetAtTime(0, audio.currentTime, 0.02); rising = null; } if (!up || !(audio && loud && audio.state === 'running')) return; rising = level(audio, TURN.charge ?? 1); rising.connect(stage(audio)); NOISES.charge(audio, audio.currentTime + 0.10, rising, 0.44); }
@@ -1139,20 +1163,36 @@ function reaper(X, Y, k, { lean = 0, head = 0, jaw = 0, right = [-40, -8], left 
   const put = rig(X, Y, k, lean), sR = [-0.60, -0.16], sL = [0.60, -0.16], eR = limb(sR, right[0], 0.90), hR = limb(eR, right[1], 1.20), eL = limb(sL, left[0], 0.90);
   put('rea_robe', [0, 0], 0, { lift: 0.02 }); put('rea_sleeve', sL, left[0], { lift: 0.08 }); put('rea_sleeve', sR, right[0], { lift: 0.08 }); put('rea_hood', [0, -0.02], head * 0.5, { lift: 0.14 }); put('rea_jaw', [Math.sin(-head * RAD) * -0.1, 0.30 - 0.17 * jaw], head, { k: 0.86, lift: 0.20 }); put('rea_skull', [0, 0.34], head, { k: 0.86, lift: 0.24 }); put('rea_point', eL, left[1], { lift: 0.24, flip: -1 });
   return { hR, fist: () => put('rea_fist', eR, right[1], { lift: 0.34 }) }; }
+// THE LID. An iPhone lets a page be heard only after a real tap, and a throw is none: the finger goes farther than 45 points. So the box is shut when the page opens, and a tap opens it. With the sound off it is open from the start
+const cover = { on: false, t: -1, down: null, go: null };   // t: for how many seconds it has been opening
+function shut() { if (!loud || !ready) return say(HINT); cover.on = true; mode = 'shut'; say('Tocca per aprire'); }
+function openBox() {
+  if (mode !== 'shut') return; mode = 'rest'; say(HINT);
+  cover.go = () => {   // it waits a moment for the phone to wake its loudspeaker, so that the lid is heard from the start
+    if (cover.t >= 0) return; cover.t = 0; cover.go = null; if (calm.matches) cover.on = false; sfx('unlatch'); sfx('creak', 1, 0.85); sfx('rumble', 0.8, 0.9); wake(); };
+  if (alive() || !loud) cover.go(); else setTimeout(() => cover.go?.(), 450);
+  setTimeout(() => { heed(); if (loud && !alive() && !asked && mode === 'rest') hintFor('Tocca per il suono', 3200); }, 1100);   // it was opened with a swipe
+}
+function slide(dt) { if (cover.t < 0) return; const was = cover.t; cover.t += dt; if (was < 0.86 && cover.t >= 0.86) sfx('knock', 26, true); if (cover.t > 1.15) { cover.on = false; cover.t = -1; } }
+function leaves() {   // its 2 halves: boards with an iron band, and a d20 of iron over the gap. They slide under the rim
+  const [hx, hy] = half, U = Math.min(hx, hy) * 0.42, S = 0.55 * U, t = cover.t, y = t < 0 ? 0 : 2.5 * ease(0, 0.05, t) + (hy + S) * (0.10 * ease(0.16, 0.34, t) + 0.90 * ease(0.26, 0.90, t) ** 1.25), X = mid[0], Y = mid[1];
+  for (const side of [1, -1]) { const s = Math.min(S, 2 * y), a = side * (y - s), b = side * hy, len = hy - y; if (len > -s) epic.quads.push([X - hx, Y - a, X + hx, Y - a, X - hx, Y - b, X + hx, Y - b, -hx, -s, hx, -s, -hx, len, hx, len, 1, 1, 1, 1, 14.25, side, U, 0]); } }   // s: the shadow that each throws into the gap
+for (const [where, kind] of [[canvas, 'pointerup'], [plate, 'pointerup'], [canvas, 'keydown']]) where.addEventListener(kind, e => { if (mode !== 'shut' || kind === 'keydown' && e.key !== ' ' && e.key !== 'Enter') return; unlock(); openBox(); });
 // a long press on the plate shows a scene without a throw: one of a 1, then one of a 20, and so on
 let press = 0; for (const kind of ['pointerup', 'pointerleave', 'pointercancel']) plate.addEventListener(kind, () => { clearTimeout(press); rise(false); });
-plate.addEventListener('pointerdown', () => { unlock(); sfx('press'); if (mode === 'rest') rise(true); clearTimeout(press); press = setTimeout(() => { if (mode !== 'rest') return; pick = 1; const n = keep.get('show', 20) === 20 ? 1 : 20; keep.set('show', n); epicStart(nextScene(n)); }, 550); }); plate.addEventListener('contextmenu', e => e.preventDefault());
+plate.addEventListener('pointerdown', () => { sfx('press'); if (mode === 'rest') rise(true); clearTimeout(press); press = setTimeout(() => { if (mode !== 'rest') return; pick = 1; const n = keep.get('show', 20) === 20 ? 1 : 20; keep.set('show', n); epicStart(nextScene(n)); }, 550); }); plate.addEventListener('contextmenu', e => e.preventDefault());
 if (!gl) say('Qui il 3D non \u00E8 disponibile');
 else {
-  say(HINT); tellPast(); die.q = facing(20, -0.22); die.p = [0, 0, die.r * H];
+  tellPast(); die.q = facing(20, -0.22); die.p = [0, 0, die.r * H];
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; }); canvas.addEventListener('webglcontextrestored', () => { build(); wake(); });
   try { build(); } catch (e) { console.error(e); say('Qui il 3D non \u00E8 disponibile'); }
-  addEventListener('resize', fit); document.addEventListener('visibilitychange', () => { if (document.hidden) audio?.suspend(); else { wake(); if (audio) unlock(); } }); fit();
+  if (ready) shut();
+  addEventListener('resize', fit); document.addEventListener('visibilitychange', () => { if (document.hidden) audio?.suspend().catch(() => {}); else { wake(); if (audio) { beat = [performance.now(), audio.currentTime]; unlock(); setTimeout(heed, 900); } } }); fit();
 }
-// a copy on the phone, for when there is no network. If a newer box arrives before the first throw, it comes at once
+// a copy on the phone, for when there is no network. If a newer box arrives while this one is still shut, or with the sound off before the first throw, it comes at once
 const helper = navigator.serviceWorker; if (helper) {
   helper.register('sw.js').catch(() => {});
-  helper.addEventListener('message', e => { if (e.data !== 'new' || mode !== 'rest' || lately.length || hand.id !== null) return; try { if (sessionStorage.fresh) return; sessionStorage.fresh = 1; } catch { return; } location.reload(); });
+  helper.addEventListener('message', e => { if (e.data !== 'new' || mode !== 'shut' && (mode !== 'rest' || loud || lately.length || hand.id !== null)) return; try { if (sessionStorage.fresh) return; sessionStorage.fresh = 1; } catch { return; } location.reload(); });
   helper.startMessages?.(); helper.controller?.postMessage('news?');
 }
 }

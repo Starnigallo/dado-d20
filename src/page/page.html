@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Scatola del d20</title>
-<meta name="claude:search" content="Un dado ombra a venti facce in 3D realistico, di resina nera fumosa con i numeri bianchi intarsiati, dentro una scatola di legno di rovere che riempie tutto lo schermo. Si trascina il d20 e lo si lancia con il dito: rotola, sbatte sulle pareti e si ferma su un numero da 1 a 20. Con un 20 critico si anima una scena epica, ogni volta diversa: drago, orco, goblin, mago, guerriero, fulmini o pioggia di spade. Con un 1, il fallimento critico, ne parte una disastrosa: mimic che ingoia il dado, Morte con la falce, kraken, botola, gallina, spada spezzata. Ogni cosa ha il suo suono. Un dice roller per giochi di ruolo.">
+<meta name="claude:search" content="Un dado ombra a venti facce in 3D realistico, di resina nera fumosa con i numeri bianchi intarsiati, dentro una scatola di legno di rovere che riempie tutto lo schermo. Un tocco apre il coperchio. Si trascina il d20 e lo si lancia con il dito: rotola, sbatte sulle pareti e si ferma su un numero da 1 a 20. Con un 20 critico si anima una scena epica, ogni volta diversa: drago, orco, goblin, mago, guerriero, fulmini o pioggia di spade. Con un 1, il fallimento critico, ne parte una disastrosa: mimic che ingoia il dado, Morte con la falce, kraken, botola, gallina, spada spezzata. Ogni cosa ha il suo suono. Un dice roller per giochi di ruolo.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3a2413">
 <style>
@@ -26,6 +26,8 @@ canvas.held{cursor:grabbing}
 #sound:focus-visible{outline:2px solid #dfe3ea;outline-offset:-3px;border-radius:8px}
 #sound svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #sound[aria-pressed=false] .on,#sound[aria-pressed=true] .no{display:none}
+#sound.wait .on{animation:ask 1.1s ease-in-out infinite alternate}
+@keyframes ask{to{opacity:.12}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -118,7 +120,7 @@ function draw(sharp) {
   if (epic.on && epic.parts.length) figures(w, h);
   gl.useProgram(main.p); at = main.where; place(w, h); shine();
   gl.uniform1f(at.uHot, hot); gl.uniform1f(at.uRed, cold); gl.uniform2f(at.uPick, won - 1, pick); gl.uniform3f(at.uC, ...(epic.on && epic.gone ? [0, 1e5, 0] : die.p)); gl.uniformMatrix3fv(at.uR, false, turned(die.q));
-  gl.drawArrays(gl.TRIANGLES, 0, 3); if (epic.on) lights(w, h);
+  gl.drawArrays(gl.TRIANGLES, 0, 3); if (cover.on) { if (!epic.on) epic.quads = []; leaves(); } if (epic.on || cover.on) lights(w, h);
 }
 
 // THE GAME
@@ -156,13 +158,13 @@ function simulate(dt) {
     else if (mode === 'fly') { move(die, h, half[0], half[1], knock); if (die.still > 0.12) flat(); }
     else if (mode === 'flat') { const s = Math.min(h, turn.left); die.q = spin(die.q, turn.w.map(x => x / 0.12), s); die.p[2] += (die.r * H - die.p[2]) * 0.06; turn.left -= s; if (turn.left <= 1e-6) { die.p[2] = die.r * H; die.v = [0, 0, 0]; die.w = [0, 0, 0]; mode = 'rest'; sfx('seat'); tell(turn.n, thrown || turn.n !== lately[0]); pick ||= 0.001; } }
   }
-  if (epic.on) epicStep(dt);
+  if (epic.on) epicStep(dt); slide(dt);
   const k = 1 - Math.exp(-dt * 4.5), light = mode === 'rest' || mode === 'epic' ? shown : 0, lit = +(light > 0); pick += (lit - pick) * k; if (Math.abs(lit - pick) < 0.004) pick = lit; hot += ((light === 20) - hot) * k; cold += ((light === 1) - cold) * k;
   if (Math.abs((light === 20) - hot) < 0.004) hot = +(light === 20); if (Math.abs((light === 1) - cold) < 0.004) cold = +(light === 1);
 }
-const busy = () => mode !== 'rest' || epic.on || hot % 1 || cold % 1 || pick % 1;
+const busy = () => mode !== 'rest' && mode !== 'shut' || cover.t >= 0 || epic.on || hot % 1 || cold % 1 || pick % 1;
 function frame(now) {
-  raf = 0; const dt = Math.min((now - last) / 1000, 0.05); last = now;
+  raf = 0; const dt = clamp((now - last) / 1000, 0, 0.05); last = now;   // a frame can begin a little before the touch that asked for it
   if (busy()) { if (dt > 0.026) slow++; else fast++; if (slow > 8 && slow > fast) { fine[+epic.on] = Math.max(fine[+epic.on] * 0.82, 0.5); slow = fast = 0; } else if (fast > 90) slow = fast = 0; }   // a slow phone gets a coarser picture while the die moves
   simulate(dt); breeze(); const more = busy(); draw(!more); if (more) raf = requestAnimationFrame(frame);
 }
@@ -173,7 +175,7 @@ function go(vx, vy) {
   wake();
 }
 canvas.addEventListener('pointerdown', e => {
-  if (hand.id !== null || e.button > 0) return; e.preventDefault(); canvas.focus({ preventScroll: true }); unlock();
+  if (hand.id !== null || e.button > 0 || mode === 'shut') return; e.preventDefault(); canvas.focus({ preventScroll: true });
   hand.id = e.pointerId; try { canvas.setPointerCapture(e.pointerId); } catch {} Object.assign(hand, { x: e.clientX, y: e.clientY, from: [e.clientX, e.clientY], trail: [[e.clientX, e.clientY, e.timeStamp]] });
 });
 canvas.addEventListener('pointermove', e => {
@@ -181,34 +183,50 @@ canvas.addEventListener('pointermove', e => {
   if (mode !== 'hand' && Math.hypot(hand.x - hand.from[0], hand.y - hand.from[1]) > 8) { if (epic.on) { epic.leaving = true; hush(); } sfx('lift'); mode = 'hand'; canvas.className = 'held'; plate.classList.add('off'); clearTimeout(hint); wake(); }
 });
 function letGo(e) {
-  if (e.pointerId !== hand.id) return; hand.id = null; canvas.className = ''; unlock();
+  if (e.pointerId !== hand.id) return; hand.id = null; canvas.className = '';
   if (mode !== 'hand') { if (mode === 'rest') remind(); return; }   // a tap does not roll
   const now = e.timeStamp, t = hand.trail.filter(p => now - p[2] < 130), a = t[0], b = t.at(-1), dt = a && b ? Math.max(b[2] - a[2], 12) / 1000 : 1, v = a && b && t.length > 1 ? [(b[0] - a[0]) / dt, (a[1] - b[1]) / dt] : [0, 0];
   if (e.type !== 'pointercancel' && Math.hypot(...v) > 160) return go(...v);
   thrown = false; mode = 'fly'; die.v = die.v.map(x => x * 0.3); die.still = 0; wake();   // put down, not thrown: it counts only if another number comes up
 }
-canvas.addEventListener('pointerup', letGo); canvas.addEventListener('pointercancel', letGo); canvas.addEventListener('touchend', () => unlock());
-for (const kind of ['touchstart', 'touchmove', 'contextmenu', 'gesturestart']) canvas.addEventListener(kind, e => e.preventDefault(), { passive: false });
-canvas.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && mode === 'rest') { e.preventDefault(); unlock(); plate.classList.add('off'); die.p[2] = die.r * 1.8; const a = Math.random() * 2 * Math.PI, s = die.r * (22 + 18 * Math.random()); go(Math.cos(a) * s, Math.sin(a) * s); } });
-function remind() { sfx('tap'); clearTimeout(hint); const n = shown; say(HINT); hint = setTimeout(() => { if (mode === 'rest' && n) tell(n, false); }, 1800); }
+canvas.addEventListener('pointerup', letGo); canvas.addEventListener('pointercancel', letGo);
+for (const kind of ['touchstart', 'touchmove', 'contextmenu', 'gesturestart']) canvas.addEventListener(kind, e => { if (kind !== 'touchstart' || !loud || alive()) e.preventDefault(); }, { passive: false });   // until it can be heard, a touch may become a click: that counts as a tap everywhere
+canvas.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && mode === 'rest') { e.preventDefault(); plate.classList.add('off'); die.p[2] = die.r * 1.8; const a = Math.random() * 2 * Math.PI, s = die.r * (22 + 18 * Math.random()); go(Math.cos(a) * s, Math.sin(a) * s); } });
+function hintFor(text, ms) { clearTimeout(hint); const n = shown; say(text); hint = setTimeout(() => { if (mode === 'rest') { if (n) tell(n, false); else say(HINT); } }, ms); }
+function remind() { sfx('tap'); hintFor(HINT, 1800); }
 
-// THE SOUND. A phone lets a page be heard only after a touch
-let audio = null, loud = keep.get('sound', true);
-function unlock() { if (!loud) return; try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); audio.onstatechange = () => { if (audio?.state === 'running') wakeUp(); }; } if (audio.state !== 'running') audio.resume().catch(() => {}); } catch { audio = null; } }
+// THE SOUND. A phone lets a page be heard only after a tap. On an iPhone a finger that moves over 45 points, or stays over 0.75 s, makes none (WKTouchEventsGestureRecognizer), and neither does a throw
+let audio = null, loud = keep.get('sound', true), asked = 0, beat = [0, 0], missed = false;   // asked: when a tap first asked for sound in vain. beat: when the audio clock was last looked at, and what it said. missed: the sound is on, and nothing can be heard
+const alive = () => audio?.state === 'running', tapped = () => navigator.userActivation?.isActive ?? true;
+const channel = type => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch {} };   // 'playback' is heard also while the iPhone is silent, as music is. Without it the silent switch mutes the page
+function unlock() {
+  if (!loud) return; const now = performance.now(), may = tapped(); channel('playback');
+  try {
+    if (audio && may) {   // it should be heard by now, and its clock stands still, or it never woke up: a new one is made
+      let dead = asked && now - asked > 2500; if (alive()) { dead = false; if (now - beat[0] > 900) { dead = audio.currentTime - beat[1] < 0.05; beat = [now, audio.currentTime]; } }
+      if (dead) { audio.onstatechange = null; audio.close().catch(() => {}); audio = null; } }
+    if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); asked = 0; beat = [now, 0]; audio.onstatechange = () => { if (!alive()) return; asked = 0; beat = [performance.now(), audio.currentTime]; if (cover.go) cover.go(); else if (!wakeUp() && missed) sfx('turnOn'); heed(); }; }
+    if (!alive()) { if (may && !asked) { asked = now; setTimeout(() => { if (asked && !alive() && loud && !document.hidden) { heed(); if (mode === 'rest') hintFor('Suono bloccato', 3200); } }, 2600); } audio.resume().catch(() => {}); }
+  } catch { audio = null; } }
+function heed() { missed = loud && !alive() && mode !== 'shut'; sound.classList.toggle('wait', missed); }   // the loudspeaker on the rim blinks as long as it waits for a tap
+for (const kind of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(kind, () => unlock(), true);
 const sound = $('sound'), tellSound = () => sound.setAttribute('aria-pressed', loud);
-sound.addEventListener('click', () => { if (loud) sfx('press'); loud = !loud; keep.set('sound', loud); tellSound(); if (loud) { unlock(); setTimeout(() => sfx('turnOn'), 60); } else hush(); }); tellSound();
+sound.addEventListener('click', () => {
+  if (missed && asked && performance.now() - asked < 1200) return;   // it waited for a tap, and this was one
+  if (loud) sfx('press'); loud = !loud; keep.set('sound', loud); tellSound(); if (loud) { missed = true; unlock(); if (alive()) sfx('turnOn'); } else { hush(); asked = 0; setTimeout(() => { if (!loud) { audio?.suspend().catch(() => {}); channel('auto'); } }, 250); if (mode === 'shut') openBox(); } heed(); }); tellSound();
 
 @EPIC@
 // a long press on the plate shows a scene without a throw: one of a 1, then one of a 20, and so on
 let press = 0; for (const kind of ['pointerup', 'pointerleave', 'pointercancel']) plate.addEventListener(kind, () => { clearTimeout(press); rise(false); });
-plate.addEventListener('pointerdown', () => { unlock(); sfx('press'); if (mode === 'rest') rise(true); clearTimeout(press); press = setTimeout(() => { if (mode !== 'rest') return; pick = 1; const n = keep.get('show', 20) === 20 ? 1 : 20; keep.set('show', n); epicStart(nextScene(n)); }, 550); }); plate.addEventListener('contextmenu', e => e.preventDefault());
+plate.addEventListener('pointerdown', () => { sfx('press'); if (mode === 'rest') rise(true); clearTimeout(press); press = setTimeout(() => { if (mode !== 'rest') return; pick = 1; const n = keep.get('show', 20) === 20 ? 1 : 20; keep.set('show', n); epicStart(nextScene(n)); }, 550); }); plate.addEventListener('contextmenu', e => e.preventDefault());
 /*DEV*/
 if (!gl) say('Qui il 3D non \u00E8 disponibile');
 else {
-  say(HINT); tellPast(); die.q = facing(20, -0.22); die.p = [0, 0, die.r * H];
+  tellPast(); die.q = facing(20, -0.22); die.p = [0, 0, die.r * H];
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; }); canvas.addEventListener('webglcontextrestored', () => { build(); wake(); });
   try { build(); } catch (e) { console.error(e); say('Qui il 3D non \u00E8 disponibile'); }
-  addEventListener('resize', fit); document.addEventListener('visibilitychange', () => { if (document.hidden) audio?.suspend(); else { wake(); if (audio) unlock(); } }); fit();
+  if (ready) shut();
+  addEventListener('resize', fit); document.addEventListener('visibilitychange', () => { if (document.hidden) audio?.suspend().catch(() => {}); else { wake(); if (audio) { beat = [performance.now(), audio.currentTime]; unlock(); setTimeout(heed, 900); } } }); fit();
 }
 }
 </script>

@@ -6,7 +6,7 @@
 import base64, json, sys, numpy as np
 from phone import SRC, Site, phone, opened, ready
 PLACE = {   # how loud each one should be beside the knock of a hard throw, in dB
-    2: "boom crash chomp roar reap splash doors bonk poof snap", 0: "knock clang toll horn squawk boing trombone burst spit fire slash good bad laugh burp thudFar choir", -3: "drum stomp slap crunch shing fall shout cackle clack clatter moan soul gulp plop growl snort flap magic coins spell teeth slurp cluck crack gasp squeeze inflate strain",
+    2: "boom crash chomp roar reap splash doors bonk poof snap", 0: "unlatch knock clang toll horn squawk boing trombone burst spit fire slash good bad laugh burp thudFar choir", -3: "drum stomp slap crunch shing fall shout cackle clack clatter moan soul gulp plop growl snort flap magic coins spell teeth slurp cluck crack gasp squeeze inflate strain",
     -6: "creak whoosh toss engrave armour bones scales arc fizz fallIn glint whirl charge water lift seat tap flaps claw drip blink flyOut shiver", -9: "press turnOn quill sizzle slither bubbles crickets rumble", -13: "howl hum embers"}
 place = {n: d for d, names in PLACE.items() for n in names.split()}
 HOW = {"clang": [0.6, 3], "engrave": [13], "roar": [1, 60], "knock": [34, False], "glint": [4]}

@@ -1,5 +1,5 @@
 // Keeps a copy of the box on the phone. It opens at once from the copy, then looks for a newer one, and tells the page when there is one
-const BOX = 'dado-d20', FILES = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'fx-a.jpg?v=6955051f', 'fx-b.jpg?v=6b3b214a'], urls = FILES.map(f => new URL(f, location).href);
+const BOX = 'dado-d20', FILES = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'fx-a.jpg?v=6bd9de84', 'fx-b.jpg?v=9595917f'], urls = FILES.map(f => new URL(f, location).href);
 self.addEventListener('install', e => e.waitUntil(caches.open(BOX).then(c => c.addAll(urls.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.open(BOX).then(async c => { for (const r of await c.keys()) if (!urls.includes(r.url)) await c.delete(r); }).then(() => self.clients.claim())));
 let news = Promise.resolve(false);   // whether the page that was asked for last is newer than the copy

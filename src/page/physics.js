@@ -30,7 +30,7 @@ function move(d, h, a, b, hit) {
     const at = dot(add(d.v, cross(d.w, c.p)), c.n), arm = cross(c.p, c.n);
     c.k = 1 / (1 + dot(arm, arm) / I); c.j = 0; c.f = [0, 0, 0];
     c.goal = at < -g * h * 2.5 - r * 0.9 ? -c.e * at : 0;
-    if (at < -r * 2 && hit) hit(-at / r, c.n[2] === 0);
+    if (at < -r * 0.9 && hit) hit(-at / r, c.n[2] === 0);
   }
   for (let i = 0; i < 10 && touch.length; i++) for (const c of touch) {
     let u = add(d.v, cross(d.w, c.p)), s = dot(u, c.n);

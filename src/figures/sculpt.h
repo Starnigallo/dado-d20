@@ -41,9 +41,9 @@ static inline f noise(v3 p) { int x = floorf(p.x), y = floorf(p.y), z = floorf(p
 // the nearest of scattered points: scales and chisel marks
 static inline f cells(v3 p) { int X = floorf(p.x), Y = floorf(p.y), Z = floorf(p.z); f d = 9, e = 9; for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) for (int k = -1; k < 2; k++) { int a = X + i, b = Y + j, c = Z + k; v3 q = {a + hash3(a, b, c), b + hash3(a + 57, b, c), c + hash3(a, b + 91, c)}; f l = len(p - q); if (l < d) { e = d; d = l; } else if (l < e) e = l; } return e - d; }
 
-// a distance and what it is made of: 0 wood, 1 stained wood, 2 metal, 3 light
+// a distance and what it is made of: 0 wood, 1 stained wood, 2 metal, 3 light, 4 flesh, 5 bone
 struct S { f d; f m; };
-enum { WOOD = 0, DARK = 1, METAL = 2, GLOW = 3 };
+enum { WOOD = 0, DARK = 1, METAL = 2, GLOW = 3, FLESH = 4, BONE = 5 };
 static inline S s(f d, f m = WOOD) { return {d, m}; }
 static inline S U(S a, S b) { return a.d < b.d ? a : b; }
 static inline S U(S a, S b, f k) { return {smin(a.d, b.d, k), a.d < b.d ? a.m : b.m}; }

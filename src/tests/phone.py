@@ -3,7 +3,7 @@
 import contextlib, functools, http.server, os, pathlib, threading, time
 from playwright.sync_api import sync_playwright
 SRC = pathlib.Path(__file__).resolve().parents[1]
-FLAGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--no-sandbox", "--autoplay-policy=no-user-gesture-required"]
+FLAGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--no-sandbox"]
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -22,8 +22,8 @@ class Site:   # a folder, served as a site. It can go off the air, and come back
 
 
 @contextlib.contextmanager
-def phone(size=(402, 874), dpr=1, profile=None):   # with a profile the browser remembers, as a phone does
-    look = {"viewport": {"width": size[0], "height": size[1]}, "device_scale_factor": dpr, "has_touch": True, "is_mobile": True}; run = {"args": FLAGS, **({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {})}
+def phone(size=(402, 874), dpr=1, profile=None, strict=False):   # with a profile the browser remembers, as a phone does. strict: as on a phone, a page may be heard only after a touch
+    look = {"viewport": {"width": size[0], "height": size[1]}, "device_scale_factor": dpr, "has_touch": True, "is_mobile": True}; run = {"args": FLAGS + ([] if strict else ["--autoplay-policy=no-user-gesture-required"]), **({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {})}
     with sync_playwright() as p:
         if profile: c = p.chromium.launch_persistent_context(str(profile), **run, **look); yield c; c.close()
         else: b = p.chromium.launch(**run); yield b.new_context(**look); b.close()

@@ -1,0 +1,30 @@
+#include "sculpt.h"
+// ---- CHICKEN: what a spell that went wrong makes of a die. Seen from the side, its beak to the right. And an egg, with its shell ----
+static f plumes(v3 p, f size, f deep) {   // rows of feathers that lie over each other, their ends to the left
+  f y = p.y / size, row = floorf(y), k = y - row - .5f; f x = -p.x / size * .72f + (fmodf(fabsf(row), 2.f) < .5f ? 0.f : .5f); f i = floorf(x), u = x - i; f edge = .62f + .34f * sqrtf(fmaxf(1 - 4 * k * k, 0.f)); f lie = u < edge ? u / edge : (u - edge) / (1 - edge + .3f) * .55f; return deep * (lie - .6f) - deep * .14f * ss(.07f, 0.f, fabsf(k)) * ss(edge, edge - .25f, u); }
+static S body(v3 p) {   // the joint is the middle of the body
+  S a = s(ell(rz(p, .22f), V(0, 0, 0), V(.74, .52, .44)), BONE); a = U(a, s(ell(rz(p - V(.40, .06, 0), .75f), V(0, 0, 0), V(.46, .36, .37)), BONE), .20f); a = U(a, s(ell(rz(p - V(-.50, .20, 0), -.55f), V(0, 0, 0), V(.42, .26, .26)), BONE), .16f);
+  a.d -= plumes(rz(p, .18f), .155f, .040f) * ss(.62f, .30f, p.x) * ss(-.48f, -.2f, p.y);
+  for (int i = 0; i < 6; i++) { f an = 2.05f + .17f * i, l = .74f + .10f * sinf(i * 1.9f + .4f) + (i == 1 || i == 2) * .10f; v3 b = V(-.52f, .22f, -.06f + .05f * (i % 2)), e = V(b.x + cosf(an) * l, b.y + sinf(an) * l, b.z - .02f), m = V((b.x + e.x) / 2 + .10f * sinf(an), (b.y + e.y) / 2 - .10f * cosf(an) + .06f, b.z + .10f); f d = 1e9f; v3 o = b; for (int k = 1; k <= 10; k++) { f t = k / 10.f, u = 1 - t; v3 q = b * (u * u) + m * (2 * u * t) + e * (t * t); f w0 = .055f + .115f * sinf(3.0f * powf((k - 1) / 10.f, .8f)), w1 = .055f + .115f * sinf(3.0f * powf(t, .8f)); d = fminf(d, cap(V(p.x, p.y, (p.z - b.z) * 2.1f + b.z), o, q, w0, w1)); o = q; } S fe = s(d * .62f, i % 2 ? BONE : DARK); a = U(a, fe, .012f); }   // the tail
+  a.d += .006f * (noise(p * 11) - .5f); return a; }
+static S head(v3 p) {   // the joint is the foot of the neck
+  f wide = 1.f; S a = s(tube(p, V(-.02, -.10, 0), V(-.06, .40, .02), V(.14, .78, .06), .330f, .205f, 12), BONE); { f y = p.y - .10f; a.d -= plumes(rz(V(p.y, -p.x, p.z), .1f), .105f, .030f) * ss(.68f, .48f, p.y) * ss(-.25f, .0f, y); }
+  a = U(a, s(ell(p, V(.17, .84, .06), V(.235, .205, .20)), BONE), .06f);
+  { f d = 1e9f; static const f X[5] = {-.07f, .03f, .145f, .255f, .335f}, Y[5] = {1.04f, 1.145f, 1.17f, 1.125f, 1.035f}, R[5] = {.072f, .088f, .092f, .080f, .056f}; for (int i = 0; i < 5; i++) d = smin(d, cap(p, V(.15f + (X[i] - .15f) * .45f, .96f, .08f), V(X[i], Y[i], .08f), R[i] * .95f, R[i]), .025f); a = U(a, s(d, FLESH), .012f); }   // the comb
+  a = U(a, s(ell(p, V(.365, .655, .13), V(.070, .135, .06)), FLESH), .012f); a = U(a, s(ell(p, V(.275, .665, .18), V(.055, .115, .05)), FLESH), .012f);   // wattles
+  { f d = tube(p, V(.33, .86, .10), V(.50, .885, .11), V(.635, .785, .10), .085f, .010f, 9); a = U(a, s(d, WOOD), .010f); (void)wide; }   // the upper beak
+  a = U(a, s(ell(p, V(.205, .875, .205), V(.098, .092, .055)), FLESH), .015f); a = U(a, s(sph(p, V(.212, .878, .215), .062f), GLOW)); a = U(a, s(sph(p, V(.232, .880, .262), .026f), DARK)); a.d += .005f * (noise(p * 12) - .5f); return a; }
+static S beak(v3 p) { S a = s(tube(p, V(0, 0, 0), V(.12, -.005, .02), V(.235, -.03, .01), .060f, .010f, 8), WOOD); return a; }   // the lower beak, with its joint at 0
+static S wing(v3 p) {   // the joint is the shoulder, the feathers go to the left
+  f d = ell(p, V(-.20, -.02, .04), V(.30, .20, .10)); S a = s(d, BONE); for (int i = 0; i < 6; i++) { f an = 3.1416f + .10f + .115f * i, l = .80f - .075f * i; v3 b = V(-.12f, .06f - .045f * i, .05f + .012f * i), e = V(b.x + cosf(an) * l, b.y + sinf(an) * l * .9f, b.z - .03f); f t = clampf(dot(p - b, e - b) / dot(e - b, e - b)); v3 q = p - (b + (e - b) * t); f w = (.085f * sqrtf(clampf((1.02f - t) * 4)) + .004f); f dd = (len(V(q.x, q.y, q.z * 1.9f)) - w) * .6f; S fe = s(dd, i % 3 == 2 ? DARK : BONE); fe = groove(fe, smax(fabsf(q.x * (e - b).y - q.y * (e - b).x) / l, .0f, .001f), .010f, .012f); a = U(a, fe, .010f); }
+  a.d -= plumes(p, .105f, .022f) * ss(-.42f, -.2f, p.x); a.d += .005f * (noise(p * 12) - .5f); return a; }
+static S leg(v3 p) {   // the joint is the hip
+  S a = s(ell(rz(p, .15f), V(0, -.10, 0), V(.20, .26, .18)), BONE); a = U(a, s(cap(p, V(.02, -.28, 0), V(-.03, -.66, 0), .048f, .038f), WOOD), .03f); for (int i = 0; i < 4; i++) a = groove(a, smax(fabsf(p.y + .38f + .075f * i) - .002f, .0f, .001f), .008f * (a.m < .5f), .014f);
+  a = U(a, s(tube(p, V(-.03, -.66, 0), V(.10, -.70, .03), V(.25, -.745, .02), .038f, .014f, 6), WOOD), .015f); a = U(a, s(tube(p, V(-.03, -.66, .02), V(.06, -.72, .09), V(.15, -.80, .12), .036f, .013f, 6), WOOD), .015f); a = U(a, s(tube(p, V(-.03, -.66, -.02), V(-.06, -.73, .05), V(-.02, -.82, .08), .034f, .012f, 6), WOOD), .015f); a = U(a, s(tube(p, V(-.03, -.66, 0), V(-.12, -.68, 0), V(-.20, -.73, 0), .034f, .012f, 6), WOOD), .015f); return a; }
+static f eggy(v3 p) { f y = p.y, k = 1 - .16f * y; return ell(V(p.x / k, y, p.z / k), V(0, 0, 0), V(.50, .64, .50)) * .85f; }
+static S egg(v3 p) { S a = s(eggy(p), BONE); a.d += .003f * (noise(p * 7) - .5f) + .0016f * ss(.70f, .80f, noise(p * 34)); return a; }
+static S shell(v3 p) {   // the lower half of it, broken: its ragged rim is at 0
+  f rim = .06f * (fabsf(fmodf(p.x * 5.2f + 20.3f, 2.f) - 1) * 2 - 1) + .03f * sinf(p.x * 23); v3 q = V(p.x, p.y - .0f, p.z); f out = eggy(q), d = smax(smax(out, -(out + .05f), .006f), p.y - rim, .006f); S a = s(d * .9f, BONE); return a; }
+int main(int n, char** v) { int q = n > 2 ? atoi(v[2]) : 1; f px = n > 1 ? atof(v[1]) : 200;
+  Part all[] = {{"chi_body", body, -1.42f, -.62f, .86f, 1.24f, px * .8f}, {"chi_head", head, -.42f, -.46f, .70f, 1.32f, px * .9f}, {"chi_beak", beak, -.09f, -.10f, .27f, .09f, px * .9f}, {"chi_wing", wing, -1.04f, -.62f, .16f, .26f, px * .85f}, {"chi_leg", leg, -.28f, -.90f, .34f, .20f, px * .85f}, {"chi_egg", egg, -.58f, -.68f, .58f, .68f, px * .75f}, {"chi_shell", shell, -.58f, -.68f, .58f, .16f, px * .75f}};
+  for (auto& a : all) if (n < 4 || strstr(a.name, v[3])) carve(a, q, "raw"); }

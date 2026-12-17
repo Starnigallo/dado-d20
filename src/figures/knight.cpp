@@ -42,6 +42,9 @@ static S sword(v3 p) {   // the grip at 0, the blade up
   S a = s(d, METAL); a = groove(a, smax(fabsf(p.x), y - 1.75f, .03f), .016f, .035f);
   { f b = .03f * cosf(p.x * 4.2f); a = U(a, s(smax(box(p, V(0, .155f - b * .0f + .05f * p.x * p.x * 2, 0), V(.40, .042, .055), .025f), -9, .01f), METAL)); for (int k = -1; k < 2; k += 2) { a = U(a, s(ell(p, V(k * .42f, .17, 0), V(.062, .075, .062)), METAL), .03f); } a = U(a, s(ell(p, V(0, .155, .04), V(.085, .075, .065)), METAL), .02f); a = U(a, s(ell(p, V(0, .155, .085), V(.040, .040, .035)), GLOW)); (void)b; }
   { S g = s(cap(p, V(0, .12, 0), V(0, -.28, 0), .046f, .042f), DARK); g = groove(g, sinf((p.y + p.x * .5f) * 70) * .05f, .010f, .03f); a = U(a, g); } a = U(a, s(ell(p, V(0, -.37, 0), V(.095, .095, .055)), METAL)); a = layer(a, smax(fabsf(len2(p.x, p.y + .37f) - .055f) - .010f, -p.z, .005f), .012f, METAL); return a; }
+static f snap_(v3 p) { return p.y - 1.02f - .16f * p.x / .12f * .5f - .055f * (fabsf(fmodf(p.x * 17 + 20.2f, 2.f) - 1) * 2 - 1); }   // where a bad sword breaks
+static S hilt(v3 p) { S a = sword(p); a.d = smax(a.d, snap_(p) * .6f, .004f); return a; }
+static S blade(v3 p) { v3 q = p + V(0, 1.95f, 0); S a = sword(q); a.d = smax(a.d, -snap_(q) * .6f, .004f); return a; }   // what breaks off, with its middle at 0
 static S shield(v3 p) {   // its middle at 0
   v3 q = mx(p); f d2 = smax(len2(q.x + .66f, p.y - .46f) - 1.38f, p.y - .84f + .10f * q.x * q.x * 2, .03f); f dome = .26f - .30f * (p.x * p.x) - .05f * p.y * p.y;
   S a = s(smax(d2, fabsf(p.z - dome) - .05f, .03f) * .85f, DARK); f rim = smax(-.115f - d2, -9, .01f); a = layer(a, smax(rim, d2 - .02f, .01f), .040f, METAL, .015f); for (int i = 0; i < 9; i++) { f an = -1.15f + .2875f * i; (void)an; }
@@ -52,5 +55,5 @@ static S shield(v3 p) {   // its middle at 0
   a = layer(a, smax(l - .020f, -p.z, .005f), .045f, METAL, .012f); for (int i = 0; i < 5; i++) { f an = (-150 + 60 * i) * .0174533f; (void)an; } a.d += .004f * (noise(p * 9) - .5f); return a; }
 
 int main(int n, char** v) { int q = n > 2 ? atoi(v[2]) : 1; f px = n > 1 ? atof(v[1]) : 200;
-  Part all[] = {{"kni_head", head, -.62f, -.22f, .68f, 1.68f, px}, {"kni_torso", torso, -.98f, -.52f, .98f, 1.98f, px}, {"kni_cape", cape, -1.28f, -2.66f, 1.28f, .14f, px * .7f}, {"kni_up", armUp, -.44f, -1.10f, .44f, .42f, px}, {"kni_low", armLow, -.28f, -1.14f, .28f, .22f, px}, {"kni_sword", sword, -.50f, -.50f, .50f, 2.90f, px}, {"kni_shield", shield, -.82f, -1.02f, .82f, .90f, px}};
+  Part all[] = {{"kni_head", head, -.62f, -.22f, .68f, 1.68f, px}, {"kni_torso", torso, -.98f, -.52f, .98f, 1.98f, px}, {"kni_cape", cape, -1.28f, -2.66f, 1.28f, .14f, px * .7f}, {"kni_up", armUp, -.44f, -1.10f, .44f, .42f, px}, {"kni_low", armLow, -.28f, -1.14f, .28f, .22f, px}, {"kni_sword", sword, -.50f, -.50f, .50f, 2.90f, px}, {"kni_shield", shield, -.82f, -1.02f, .82f, .90f, px}, {"kni_hilt", hilt, -.50f, -.50f, .50f, 1.26f, px}, {"kni_blade", blade, -.17f, -1.14f, .17f, .96f, px}};
   for (auto& a : all) if (n < 4 || strstr(a.name, v[3])) carve(a, q, "raw"); }

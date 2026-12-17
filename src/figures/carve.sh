@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")"
 mkdir -p raw
-for f in goblin orc knight mage dragon; do
+for f in goblin orc knight mage dragon mimic reaper kraken chicken; do
   g++ -O3 -march=native -ffast-math -fopenmp -w "$f.cpp" -o "raw/$f"
   "raw/$f" 200 3
 done

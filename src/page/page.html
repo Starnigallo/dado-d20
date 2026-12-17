@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Scatola del d20</title>
-<meta name="claude:search" content="Un dado ombra a venti facce in 3D realistico, di resina nera fumosa con i numeri bianchi intarsiati, dentro una scatola di legno di rovere che riempie tutto lo schermo. Si trascina il d20 e lo si lancia con il dito: rotola, sbatte sulle pareti e si ferma su un numero da 1 a 20. Con un 20 critico si anima una scena epica, ogni volta diversa: drago, orco, goblin, mago, guerriero, fulmini o pioggia di spade. Un dice roller per giochi di ruolo.">
+<meta name="claude:search" content="Un dado ombra a venti facce in 3D realistico, di resina nera fumosa con i numeri bianchi intarsiati, dentro una scatola di legno di rovere che riempie tutto lo schermo. Si trascina il d20 e lo si lancia con il dito: rotola, sbatte sulle pareti e si ferma su un numero da 1 a 20. Con un 20 critico si anima una scena epica, ogni volta diversa: drago, orco, goblin, mago, guerriero, fulmini o pioggia di spade. Con un 1, il fallimento critico, ne parte una disastrosa: mimic che ingoia il dado, Morte con la falce, kraken, botola, gallina, spada spezzata. Ogni cosa ha il suo suono. Un dice roller per giochi di ruolo.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3a2413">
 <style>
@@ -92,6 +92,7 @@ function build() {
   ready = true; buildEpic();
 }
 function place(w, h) { gl.viewport(0, 0, w, h); gl.uniform2f(at.uSize, w, h); gl.uniform2f(at.uMid, ...mid); gl.uniform2f(at.uHalf, ...half); gl.uniform1f(at.uPx, innerWidth / w); gl.uniform1f(at.uDist, dist); gl.uniform1f(at.uDeep, deep); gl.uniform1f(at.uA, die.r); }
+function shine() { gl.uniform1i(at.uOak, 1); gl.uniform1f(at.uCold, cold * epic.red); gl.uniform3f(at.uLamp, -0.75 * half[0] - 80, 0.55 * half[1] + 60, deep + 1.15 * Math.max(...half) + 330); tellMain(); }   // the lamp and the lights of a scene
 function saw() {   // the wood does not move: its boards are drawn once for each size of the screen
   const k = Math.min(devicePixelRatio || 1, 3, gl.getParameter(gl.MAX_TEXTURE_SIZE) / Math.max(innerWidth, innerHeight)), w = Math.floor(innerWidth * k), h = Math.floor(innerHeight * k), size = [w, h, ...mid, ...half].join();
   if (size === grain) return; grain = size; gl.activeTexture(gl.TEXTURE1);
@@ -113,11 +114,11 @@ function draw(sharp) {
   if (!ready || gl.isContextLost()) return;
   const dpr = devicePixelRatio || 1, k = sharp ? Math.min(dpr, 3) : Math.min(dpr, 2) * fine[+epic.on], w = Math.round(innerWidth * k), h = Math.round(innerHeight * k);
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-  saw(); if (fx?.full && !fx.warm && !epic.on) { fx.warm = true; epic.parts = [['gob_leg', 0, 0, 0, 1, 1, -9, 1]]; figures(64, 64); epic.parts = []; epic.quads = [Array(24).fill(0)]; lights(); epic.quads = []; }   // the card makes ready for a scene now, so that the first 20 does not stumble
+  saw(); if (fx?.full && !fx.warm && !epic.on) { fx.warm = true; epic.parts = [['gob_leg', 0, 0, 0, 1, 1, -9, 1]]; figures(64, 64); epic.parts = []; epic.quads = [Array(24).fill(0)]; lights(w, h); epic.quads = []; }   // the card makes ready for a scene now, so that the first 20 does not stumble
   if (epic.on && epic.parts.length) figures(w, h);
-  gl.useProgram(main.p); at = main.where; place(w, h); tellMain();
-  gl.uniform1f(at.uHot, hot); gl.uniform1f(at.uCold, cold); gl.uniform2f(at.uPick, won - 1, pick); gl.uniform3f(at.uC, ...die.p); gl.uniformMatrix3fv(at.uR, false, turned(die.q)); gl.uniform3f(at.uLamp, -0.75 * half[0] - 80, 0.55 * half[1] + 60, deep + 1.15 * Math.max(...half) + 330);
-  gl.drawArrays(gl.TRIANGLES, 0, 3); if (epic.on) lights();
+  gl.useProgram(main.p); at = main.where; place(w, h); shine();
+  gl.uniform1f(at.uHot, hot); gl.uniform1f(at.uRed, cold); gl.uniform2f(at.uPick, won - 1, pick); gl.uniform3f(at.uC, ...(epic.on && epic.gone ? [0, 1e5, 0] : die.p)); gl.uniformMatrix3fv(at.uR, false, turned(die.q));
+  gl.drawArrays(gl.TRIANGLES, 0, 3); if (epic.on) lights(w, h);
 }
 
 // THE GAME
@@ -138,8 +139,8 @@ function flat() {   // how far the die still has to turn, so that its lower face
 }
 function tell(n, isNew) {
   shown = won = n; say([n, n === 20 ? 'Critico' : n === 1 ? 'Fallimento' : ''], true);
-  if (isNew) lately = [n, ...lately].slice(0, 4);
-  tellPast(); if (isNew && n === 20) epicStart();
+  if (isNew) { lately = [n, ...lately].slice(0, 4); sfx('engrave', n); sfx('quill', String(n).length); if (n === 20) sfx('good'); if (n === 1) sfx('bad'); }
+  tellPast(); if (isNew && (n === 20 || n === 1)) epicStart(nextScene(n));
 }
 let thrown = false, acc = 0, last = 0, raf = 0, slow = 0, fast = 0;
 const goal = z => [(hand.x - mid[0]), (mid[1] - hand.y)].map((x, i) => { const m = Math.max(half[i] - die.r * 1.02, 0); return Math.min(Math.max(x * (deep + dist - z) / dist, -m), m); });
@@ -153,7 +154,7 @@ function simulate(dt) {
   for (; acc >= h; acc -= h) {
     if (mode === 'hand') hold(h);
     else if (mode === 'fly') { move(die, h, half[0], half[1], knock); if (die.still > 0.12) flat(); }
-    else if (mode === 'flat') { const s = Math.min(h, turn.left); die.q = spin(die.q, turn.w.map(x => x / 0.12), s); die.p[2] += (die.r * H - die.p[2]) * 0.06; turn.left -= s; if (turn.left <= 1e-6) { die.p[2] = die.r * H; die.v = [0, 0, 0]; die.w = [0, 0, 0]; mode = 'rest'; tell(turn.n, thrown || turn.n !== lately[0]); pick ||= 0.001; } }
+    else if (mode === 'flat') { const s = Math.min(h, turn.left); die.q = spin(die.q, turn.w.map(x => x / 0.12), s); die.p[2] += (die.r * H - die.p[2]) * 0.06; turn.left -= s; if (turn.left <= 1e-6) { die.p[2] = die.r * H; die.v = [0, 0, 0]; die.w = [0, 0, 0]; mode = 'rest'; sfx('seat'); tell(turn.n, thrown || turn.n !== lately[0]); pick ||= 0.001; } }
   }
   if (epic.on) epicStep(dt);
   const k = 1 - Math.exp(-dt * 4.5), light = mode === 'rest' || mode === 'epic' ? shown : 0, lit = +(light > 0); pick += (lit - pick) * k; if (Math.abs(lit - pick) < 0.004) pick = lit; hot += ((light === 20) - hot) * k; cold += ((light === 1) - cold) * k;
@@ -163,11 +164,11 @@ const busy = () => mode !== 'rest' || epic.on || hot % 1 || cold % 1 || pick % 1
 function frame(now) {
   raf = 0; const dt = Math.min((now - last) / 1000, 0.05); last = now;
   if (busy()) { if (dt > 0.026) slow++; else fast++; if (slow > 8 && slow > fast) { fine[+epic.on] = Math.max(fine[+epic.on] * 0.82, 0.5); slow = fast = 0; } else if (fast > 90) slow = fast = 0; }   // a slow phone gets a coarser picture while the die moves
-  simulate(dt); const more = busy(); draw(!more); if (more) raf = requestAnimationFrame(frame);
+  simulate(dt); breeze(); const more = busy(); draw(!more); if (more) raf = requestAnimationFrame(frame);
 }
 function wake() { if (raf) return; last = performance.now(); raf = requestAnimationFrame(frame); }
 function go(vx, vy) {
-  toss(die, vx, vy); thrown = true; mode = 'fly'; shown = 0;
+  sfx('toss', clamp(Math.hypot(vx, vy) / 2400, 0.35, 1)); toss(die, vx, vy); thrown = true; mode = 'fly'; shown = 0;
   if (calm.matches) { for (let i = 0; i < 5000 && mode === 'fly'; i++) { move(die, 1 / 480, half[0], half[1]); if (die.still > 0.12) flat(); } }
   wake();
 }
@@ -177,7 +178,7 @@ canvas.addEventListener('pointerdown', e => {
 });
 canvas.addEventListener('pointermove', e => {
   if (e.pointerId !== hand.id) return; const all = e.getCoalescedEvents?.() ?? []; for (const p of all.length ? all : [e]) hand.trail.push([p.clientX, p.clientY, p.timeStamp]); hand.x = e.clientX; hand.y = e.clientY; if (hand.trail.length > 60) hand.trail.splice(0, hand.trail.length - 60);
-  if (mode !== 'hand' && Math.hypot(hand.x - hand.from[0], hand.y - hand.from[1]) > 8) { if (epic.on) epic.leaving = true; mode = 'hand'; canvas.className = 'held'; plate.classList.add('off'); clearTimeout(hint); wake(); }
+  if (mode !== 'hand' && Math.hypot(hand.x - hand.from[0], hand.y - hand.from[1]) > 8) { if (epic.on) { epic.leaving = true; hush(); } sfx('lift'); mode = 'hand'; canvas.className = 'held'; plate.classList.add('off'); clearTimeout(hint); wake(); }
 });
 function letGo(e) {
   if (e.pointerId !== hand.id) return; hand.id = null; canvas.className = ''; unlock();
@@ -189,33 +190,25 @@ function letGo(e) {
 canvas.addEventListener('pointerup', letGo); canvas.addEventListener('pointercancel', letGo); canvas.addEventListener('touchend', () => unlock());
 for (const kind of ['touchstart', 'touchmove', 'contextmenu', 'gesturestart']) canvas.addEventListener(kind, e => e.preventDefault(), { passive: false });
 canvas.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && mode === 'rest') { e.preventDefault(); unlock(); plate.classList.add('off'); die.p[2] = die.r * 1.8; const a = Math.random() * 2 * Math.PI, s = die.r * (22 + 18 * Math.random()); go(Math.cos(a) * s, Math.sin(a) * s); } });
-function remind() { clearTimeout(hint); const n = shown; say(HINT); hint = setTimeout(() => { if (mode === 'rest' && n) tell(n, false); }, 1800); }
+function remind() { sfx('tap'); clearTimeout(hint); const n = shown; say(HINT); hint = setTimeout(() => { if (mode === 'rest' && n) tell(n, false); }, 1800); }
 
-// THE SOUND: hard resin on oak. Each knock is a short click, and 3 tones of the board that die away fast
-let audio = null, hiss = null, lastKnock = 0, loud = keep.get('sound', true);
-function unlock() { if (!loud) return; try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== 'running') audio.resume(); if (!hiss) { hiss = audio.createBuffer(1, audio.sampleRate * 0.1, audio.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } } catch { audio = null; } }
-function knock(strength, onWall) { if (audio && loud && audio.state === 'running') strike(audio, audio.currentTime, strength, onWall); }
-function strike(audio, now, strength, onWall) {
-  const v = Math.min(strength / 34, 1) ** 1.4; if (now - lastKnock < 0.014 || v < 0.012) return; lastKnock = now;
-  const part = (node, size, length) => { const g = audio.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(size, now + 0.0012); g.gain.exponentialRampToValueAtTime(0.0001, now + length); node.connect(g); g.connect(audio.destination); };
-  const tone = (onWall ? 295 : 228) * (0.94 + Math.random() * 0.12);   // the walls are shorter boards than the bottom
-  for (const [k, size, length] of [[1, 0.33, 0.13], [2.32, 0.18, 0.075], [4.25, 0.08, 0.04]]) { const o = audio.createOscillator(); o.frequency.setValueAtTime(tone * k * 1.04, now); o.frequency.exponentialRampToValueAtTime(tone * k, now + 0.03); part(o, v * size, length); o.start(now); o.stop(now + length + 0.02); }
-  const n = audio.createBufferSource(), f = audio.createBiquadFilter(); n.buffer = hiss; f.type = 'bandpass'; f.frequency.value = (onWall ? 3100 : 2500) * (0.9 + Math.random() * 0.2); f.Q.value = 0.8; n.connect(f); part(f, v * 0.34, 0.022); n.start(now, Math.random() * 0.05);
-}
+// THE SOUND. A phone lets a page be heard only after a touch
+let audio = null, loud = keep.get('sound', true);
+function unlock() { if (!loud) return; try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); audio.onstatechange = () => { if (audio?.state === 'running') wakeUp(); }; } if (audio.state !== 'running') audio.resume().catch(() => {}); } catch { audio = null; } }
 const sound = $('sound'), tellSound = () => sound.setAttribute('aria-pressed', loud);
-sound.addEventListener('click', () => { loud = !loud; keep.set('sound', loud); tellSound(); if (loud) unlock(); }); tellSound();
+sound.addEventListener('click', () => { if (loud) sfx('press'); loud = !loud; keep.set('sound', loud); tellSound(); if (loud) { unlock(); setTimeout(() => sfx('turnOn'), 60); } else hush(); }); tellSound();
 
 @EPIC@
-// a long press on the plate shows a scene without a 20
-let press = 0; for (const kind of ['pointerup', 'pointerleave', 'pointercancel']) plate.addEventListener(kind, () => clearTimeout(press));
-plate.addEventListener('pointerdown', () => { unlock(); clearTimeout(press); press = setTimeout(() => { if (mode === 'rest') { pick = 1; epicStart(); } }, 550); }); plate.addEventListener('contextmenu', e => e.preventDefault());
+// a long press on the plate shows a scene without a throw: one of a 1, then one of a 20, and so on
+let press = 0; for (const kind of ['pointerup', 'pointerleave', 'pointercancel']) plate.addEventListener(kind, () => { clearTimeout(press); rise(false); });
+plate.addEventListener('pointerdown', () => { unlock(); sfx('press'); if (mode === 'rest') rise(true); clearTimeout(press); press = setTimeout(() => { if (mode !== 'rest') return; pick = 1; const n = keep.get('show', 20) === 20 ? 1 : 20; keep.set('show', n); epicStart(nextScene(n)); }, 550); }); plate.addEventListener('contextmenu', e => e.preventDefault());
 /*DEV*/
 if (!gl) say('Qui il 3D non \u00E8 disponibile');
 else {
   say(HINT); tellPast(); die.q = facing(20, -0.22); die.p = [0, 0, die.r * H];
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; }); canvas.addEventListener('webglcontextrestored', () => { build(); wake(); });
   try { build(); } catch (e) { console.error(e); say('Qui il 3D non \u00E8 disponibile'); }
-  addEventListener('resize', fit); document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); }); fit();
+  addEventListener('resize', fit); document.addEventListener('visibilitychange', () => { if (document.hidden) audio?.suspend(); else { wake(); if (audio) unlock(); } }); fit();
 }
 }
 </script>

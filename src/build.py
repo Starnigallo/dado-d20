@@ -17,11 +17,11 @@ def swap(a, b):
 
 
 numbers = json.loads(read("page/numbers.json"))
-HOOK = "window.__d20 = { epic, epicStart, nextScene, tell, get mode() { return mode; }, get fine() { return fine; }, gl, SCENES, die, get fx() { return fx; }, simulate, draw, say, NOISES, stage, strike };\n"
+HOOK = "window.__d20 = { epic, epicStart, nextScene, tell, get mode() { return mode; }, get fine() { return fine; }, gl, SCENES, die, get fx() { return fx; }, simulate, draw, say, go, top: () => topOf(die).n, NOISES, TURN, stage, get audio() { return audio; }, get air() { return air; } };\n"
 for mark, text in {
-    "@FONT@": read("page/cinzel.b64"), "@OAK@": read("page/oak.glsl"), "@SHADER@": read("page/shader.glsl"),
-    "@PUPPET-PLACE@": read("page/puppet-place.glsl"), "@PUPPET@": read("page/puppet.glsl"), "@SPARKS-PLACE@": read("page/sparks-place.glsl"), "@SPARKS@": read("page/sparks.glsl"),
-    "@PHYSICS@": read("page/physics.js"), "@EPIC@": read("page/sounds.js") + "\n\n" + read("page/epic.js").replace("@ATLAS@", read("figures/atlas.json")),
+    "@FONT@": read("page/cinzel.b64"), "@OAK@": read("page/oak.glsl"), "@SHADER@": read("page/shader.glsl").replace("@LIGHT@", read("page/light.glsl")),
+    "@PUPPET-PLACE@": read("page/puppet-place.glsl"), "@PUPPET@": read("page/puppet.glsl"), "@SPARKS-PLACE@": read("page/sparks-place.glsl"), "@SPARKS@": read("page/sparks.glsl").replace("@LIGHT@", read("page/light.glsl")),
+    "@PHYSICS@": read("page/physics.js"), "@EPIC@": read("page/sounds.js").replace("@TURN@", ", ".join(f"{k}: {v}" for k, v in json.loads(read("page/loud.json")).items())).replace("/*CALLS*/", "if (window.__calls) window.__calls.push([name, how, window.__clock]); " if kind == "dev" else "") + "\n\n" + read("page/epic.js").replace("@ATLAS@", read("figures/atlas.json")) + "\n\n" + read("page/fumble.js"),
     "@DIGITS@": json.dumps(numbers["figures"]), "@WIDTHS@": json.dumps(numbers["widths"]), "/*DEV*/\n": HOOK if kind == "dev" else "",
 }.items(): swap(mark, text)
 cuts = {f"fx-{k}.jpg": (root / f"fx-{k}.jpg").read_bytes() for k in "ab"}
@@ -34,7 +34,7 @@ if kind != "app":
 # the app: an icon, a name, and a copy on the phone for when there is no network
 page, n = re.subn(r'<meta name="claude:search"[^>]*>\n', "", page); assert n == 1
 swap("<title>Scatola del d20</title>", "<title>Dado d20</title>")
-swap('<meta name="theme-color"', '''<meta name="description" content="Una scatola di rovere con un dado ombra d20: si lancia con il dito. Con un 20 succede qualcosa di epico.">
+swap('<meta name="theme-color"', '''<meta name="description" content="Una scatola di rovere con un dado ombra d20: si lancia con il dito. Con un 20 succede qualcosa di epico, con un 1 un disastro.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">

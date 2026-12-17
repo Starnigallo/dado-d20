@@ -4,12 +4,13 @@ from scipy import ndimage as nd
 from look import load
 here = pathlib.Path(__file__).resolve().parent; app = here.parents[1]
 PAD, REACH, TALL = 7, 12.0, 1.1   # pixels round a part, how far the outline's distance reaches, the height in units that is stored as 1
-names = "gob_head gob_torso gob_up gob_low gob_dagger gob_leg orc_head orc_jaw orc_torso orc_up orc_plate orc_low orc_axe kni_head kni_torso kni_cape kni_up kni_low kni_sword kni_shield mag_head mag_robe mag_up mag_fist mag_open mag_staff dra_head dra_jaw dra_neck dra_wing dra_claw".split()
+names = "gob_head gob_torso gob_up gob_low gob_dagger gob_leg orc_head orc_jaw orc_torso orc_up orc_plate orc_low orc_axe kni_head kni_torso kni_cape kni_up kni_low kni_sword kni_shield mag_head mag_robe mag_up mag_fist mag_open mag_staff dra_head dra_jaw dra_neck dra_wing mim_lipa mim_lipb mim_brow mim_tongue mim_tip rea_skull rea_jaw rea_hood rea_robe rea_sleeve rea_fist rea_point rea_scythe kra_arm kra_tip chi_body chi_head chi_beak chi_wing chi_leg chi_egg chi_shell kni_hilt kni_blade".split()
+STUFF = np.array([0, .2, .4, 1, .8, .6])   # how each material is stored: wood, stained wood, steel, light, flesh, bone. Beside steel stands the dark wood, so that the soft border between wood and steel is a dark line
 parts = []
 for n in names:
     a, cov, win = load(n); cov = np.pad(cov, PAD); a = np.pad(a, ((PAD, PAD), (PAD, PAD), (0, 0))); solid = cov > .5
     d = nd.distance_transform_edt(solid) - nd.distance_transform_edt(~solid); soft = np.where(np.abs(d) < 1.6, (cov - .5) * 2, d); idx = nd.distance_transform_edt(cov < .35, return_distances=False, return_indices=True); a = a[idx[0], idx[1]]
-    A = np.stack([a[..., 0] * .5 + .5, a[..., 1] * .5 + .5, a[..., 2] / TALL], -1); B = np.stack([soft / REACH * .5 + .5, a[..., 3], np.round(a[..., 4]) / 3], -1); parts.append([n, np.clip(A, 0, 1), np.clip(B, 0, 1), [float(x) for x in win]])
+    A = np.stack([a[..., 0] * .5 + .5, a[..., 1] * .5 + .5, a[..., 2] / TALL], -1); B = np.stack([soft / REACH * .5 + .5, a[..., 3], STUFF[np.round(a[..., 4]).astype(int)]], -1); parts.append([n, np.clip(A, 0, 1), np.clip(B, 0, 1), [float(x) for x in win]])
 # shelves: the tall ones first
 W = 2048; order = sorted(range(len(parts)), key=lambda i: -parts[i][1].shape[0]); sky = np.zeros(W, int); at = {}
 for i in order:

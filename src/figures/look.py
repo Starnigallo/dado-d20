@@ -3,12 +3,15 @@ import sys, math, pathlib, numpy as np, cv2
 def load(name, d=pathlib.Path(__file__).resolve().parent / "raw"):
     b = open(f"{d}/{name}.raw", "rb").read(); W, H, ss = np.frombuffer(b, np.int32, 3); win = np.frombuffer(b, np.float32, 5, 12); a = np.frombuffer(b, np.float32, -1, 32).reshape(H, W, 6).copy()
     h, w = H // ss, W // ss; a = a[:h * ss, :w * ss].reshape(h, ss, w, ss, 6); cov = a[..., 3].mean((1, 3)); s = np.maximum(a[..., 3].sum((1, 3)), 1e-6)
-    out = np.stack([(a[..., k] * a[..., 3]).sum((1, 3)) / s for k in (0, 1, 2, 4, 5)], -1); return out, cov, win
+    out = np.stack([(a[..., k] * a[..., 3]).sum((1, 3)) / s for k in (0, 1, 2, 4, 5)], -1)
+    votes = np.stack([((np.round(a[..., 5]) == m) * a[..., 3]).sum((1, 3)) for m in range(6)], -1); out[..., 4] = votes.argmax(-1); return out, cov, win   # at a border the material that has most of the pixel
 def shade(nx, ny, z, ao, m, cov, glow=(.6, 1., .35)):
     nz = np.sqrt(np.clip(1 - nx ** 2 - ny ** 2, 0, 1)); L = np.array([-.5, .55, .67]); L /= np.linalg.norm(L); d = np.clip(nx * L[0] + ny * L[1] + nz * L[2], 0, 1); Hv = L + [0, 0, 1]; Hv /= np.linalg.norm(Hv); sp = np.clip(nx * Hv[0] + ny * Hv[1] + nz * Hv[2], 0, 1)
     yy, xx = np.mgrid[0:nx.shape[0], 0:nx.shape[1]]; g = .5 + .5 * np.sin(xx * .22 + 3 * np.sin(yy * .006) + 2 * np.sin(xx * .031)); wood = np.array([.36, .20, .092])[None, None] * (.82 + .3 * g[..., None])
-    dark = wood * .42; metal = np.array([.42, .43, .46]); base = np.where(m[..., None] < .5, wood, np.where(m[..., None] < 1.5, dark, metal)); k = np.where(m > 1.5, 1.6, .16)
-    c = base * (d * 1.5 + .16)[..., None] * ao[..., None] + (k * sp ** np.where(m > 1.5, 22, 14) * ao)[..., None]; c = np.where(m[..., None] > 2.5, np.array(glow), c); return c
+    stuff = np.zeros(m.shape + (3,)); M = np.round(m).astype(int)
+    for i, c0 in enumerate((wood, wood * .42, [.42, .43, .46], [0, 0, 0], [.40, .07, .10], [.66, .58, .44])): stuff = np.where(M[..., None] == i, c0, stuff)
+    base = stuff; k = np.choose(M, [.16, .16, 1.6, .16, .7, .22]); tight = np.choose(M, [14, 14, 22, 14, 30, 18])
+    c = base * (d * 1.5 + .16)[..., None] * ao[..., None] + (k * sp ** tight * ao)[..., None]; c = np.where(M[..., None] == 3, np.array(glow), c); return c
 def film(c): c = c * 1.18; c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14); return (np.clip(c, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8)
 if __name__ == "__main__":
     out, names = sys.argv[1], sys.argv[2:]; placed = any("@" in n for n in names); floor = np.array([.20, .108, .05])

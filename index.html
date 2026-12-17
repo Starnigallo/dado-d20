@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Dado d20</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Una scatola di rovere con un dado ombra d20: si lancia con il dito.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dado d20">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<meta name="theme-color" content="#3a2413">
+<style>
+/* Numbers and words in Cinzel, (c) 2020 The Cinzel Project Authors, SIL Open Font License 1.1 */
+@font-face{font-family:Cinzel;font-weight:700;src:url(data:font/woff;base64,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) format("woff")}
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:#3a2413;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+canvas.held{cursor:grabbing}
+#top{position:fixed;top:0;visibility:hidden;width:1px;height:calc(16px + env(safe-area-inset-top,0px))}
+#front{position:fixed;inset:auto 0 0;height:calc(74px + env(safe-area-inset-bottom,0px));padding:10px max(14px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(16px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;pointer-events:none;font:700 15px/1.2 Cinzel,"Times New Roman",serif;color:#efe6da}
+#plate{min-width:104px;height:42px;padding:0 20px;display:grid;place-items:center;border-radius:5px;white-space:nowrap;color:#f3f2ee;text-shadow:0 0 1px #000,0 1px 1px #000;background:radial-gradient(circle at 8px 50%,#0c0c0e 0 1.6px,#9a9ea8 2px 2.6px,#0000 3px),radial-gradient(circle at calc(100% - 8px) 50%,#0c0c0e 0 1.6px,#9a9ea8 2px 2.6px,#0000 3px),linear-gradient(172deg,#4a4d55,#2a2c32 40%,#1b1c21 72%,#2b2d33);box-shadow:inset 0 1px 0 #8a8e98,inset 0 -1px 0 #08080a,0 2px 5px #000c,0 0 0 1px #050506}
+#plate.sum{font-size:27px;line-height:1}
+#plate.sum small{font-size:15px;margin-left:9px}
+#plate span{display:flex;align-items:baseline;transition:opacity .25s}
+#plate.off span{opacity:0}
+#past{display:flex;gap:13px;font-size:17px;text-shadow:0 1px 1px #000;white-space:nowrap}
+#sound{justify-self:end;width:44px;height:44px;padding:11px;border:0;background:none;color:inherit;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 1px 1px #000)}
+#sound:focus-visible{outline:2px solid #dfe3ea;outline-offset:-3px;border-radius:8px}
+#sound svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#sound[aria-pressed=false] .on,#sound[aria-pressed=true] .no{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="box" tabindex="0" aria-label="Una scatola con un dado a venti facce. Trascina il dado e lancialo, oppure premi la barra spaziatrice"></canvas>
+<div id="top"></div>
+<div id="front">
+  <div id="past" role="group"></div>
+  <output id="plate" aria-live="polite"><span>Lancia il dado con il dito</span></output>
+  <button id="sound" type="button" aria-pressed="true" aria-label="Suono del dado"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.6L12 18.5v-13L7.6 9.5z"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11"/><path class="no" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+</div>
+<script id="oak" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+// The oak of the box, drawn once for each size of the screen: its color (as a square root), with the light on its pores, and how smooth it is
+out vec4 O;
+uniform vec2 uSize, uMid, uHalf;   // as in the other drawing
+uniform float uPx, uDist, uDeep, uA;
+
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
+float fbm(vec2 p) { float s = 0., a = .5; for (int i = 0; i < 4; i++) { s += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= .5; } return s; }
+
+// the vessels of the wood: short dark dashes along the board. cell: the room of 1 dash, thick: half its width
+float vessels(vec2 g, vec2 cell, float thick, float seed, float fill, float aa) {
+  float row = floor(g.y / cell.y), x = g.x / cell.x + hash(vec2(row, seed)) * 17.3, i = floor(x); vec2 h = vec2(hash(vec2(i + seed * 3.1, row)), hash(vec2(i - 31.7, row + seed)));
+  float off = abs(g.y - (row + mix(.32, .68, h.y)) * cell.y), end = abs(fract(x) - .5) - mix(.16, .47, h.y * h.y);
+  return step(h.x, fill) * smoothstep(thick + aa, thick - aa, off) * smoothstep(.05, -.05, end);
+}
+// a board, sawn from a log whose heart lies under it. g: along it and across it
+vec4 oak(vec2 g, float id, float aa) {
+  vec3 k = vec3(hash(vec2(id, 1.7)), hash(vec2(id, 5.3)), hash(vec2(id, 9.1))); float way = k.z > .5 ? 1. : -1.;
+  float y = g.y + (noise(vec2(g.x * .0042 + k.x * 40., id)) - .5) * 26. + (noise(vec2(g.x * .019, id + g.y * .015)) - .5) * 3.5;   // its fibers wander a little
+  float bow = (fbm(vec2(g.x * .0042, y * .017) + id * 3.1) - .47) * 17. + (noise(vec2(g.x * .034, y * .11) + id) - .5) * 1.7;
+  float high = 44. + 62. * k.y + way * g.x * mix(.050, .092, k.x) + (noise(vec2(g.x * .0046 + k.y * 40., id + 9.)) - .5) * 30.;
+  float R = (length(vec2(y - (k.x - .5) * 84., high)) + bow) / 9.4;
+  R += .30 * sin(R * .83 + id) + .16 * sin(R * 2.1 + id * 2.);   // no ring is as wide as the next
+  float ring = floor(R), t = fract(R), h = hash(vec2(ring, id)), soft = clamp(fwidth(R) * 1.2, .03, .5);
+  float early = smoothstep(0., .06 + soft, t) * (1. - smoothstep(.14, .30 + .28 * h, t)) * mix(.50, 1., h), late = smoothstep(.40, 1., t) * (1. - smoothstep(1. - soft, 1., t));
+  float fib = noise(vec2(g.x * .014, y * 1.5)), hair = noise(vec2(g.x * .035, y * 3.3)), cloud = fbm(vec2(g.x * .004, y * .015) + id * 7.);
+  vec3 c = mix(vec3(.385, .216, .100), vec3(.300, .153, .064), late * .70);
+  c = mix(c, vec3(.250, .122, .050), early * (.38 + .42 * fib));
+  c *= (.80 + .42 * cloud) * (.86 + .18 * fib + .12 * hair) * mix(.84, 1.12, k.z);
+  vec2 q = vec2(g.x, y);
+  float deep = max(vessels(q, vec2(36., 1.55), .36, 1.3, early * 1.1, aa), vessels(q + 7.7, vec2(21., 1.25), .30, 4.1, early * .8, aa) * .8);
+  float small = max(vessels(q + 3.1, vec2(14., 1.15), .24, 7.9, .09 + .20 * early, aa) * .55, vessels(q - 5.3, vec2(23., 2.5), .32, 11.3, .08, aa) * .5);   // rays and late vessels
+  c *= 1. - .60 * deep; c *= 1. - .55 * small; c = mix(c, c * vec3(.94, .87, .80), max(deep, small));
+  return vec4(c, .75 - .5 * deep - .28 * small + .10 * (fib - .5) + .08 * (hair - .5));
+}
+
+float around4(vec2 q, vec2 h, float r) { vec2 d = abs(q) - h + r; return length(max(d, 0.)) + min(max(d.x, d.y), 0.) - r; }
+void main() {
+  vec2 css = vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y) * uPx, q = vec2(css.x - uMid.x, uMid.y - css.y); float s = 80. / uA, aa = uPx * s * .6; vec4 c;
+  if (around4(q, uHalf, 10.) > 0.) {   // the rim: 4 boards that meet at 45 degrees
+    vec2 a = abs(q) - uHalf; bool side = a.x > a.y; float id = side ? (q.x > 0. ? 1. : 2.) : (q.y > 0. ? 3. : 4.);
+    c = oak((side ? q.yx - vec2(0., sign(q.x) * uHalf.x) : q - vec2(0., sign(q.y) * uHalf.y)) * s, id + 20., aa);
+  } else {
+    vec3 ro = vec3(0, 0, uDeep + uDist), rd = normalize(vec3(q, -uDist)), w = vec3(uHalf / max(abs(rd.xy), 1e-5), -ro.z / rd.z); float k = min(w.x, min(w.y, w.z)); vec3 p = ro + rd * k;
+    if (k == w.z) {   // the bottom: boards glued side by side, along its long side
+      bool tall = uHalf.y > uHalf.x; vec2 g = tall ? p.yx : p.xy; float wide = min(uHalf.x, uHalf.y) * 2., n = max(round(wide * s / 118.), 2.), b = g.y / wide * n + n * .5, i = floor(b), gap = min(fract(b), 1. - fract(b)) * wide / n * s;
+      if (i < 0. || i >= n) gap = 9.;
+      c = oak(vec2(g.x, (fract(b) - .5) * wide / n) * s, i + 40., aa); c.rgb *= mix(.42, 1., smoothstep(.15, .75 + aa, gap)); c.a -= .35 * smoothstep(.9, .2, gap);
+    } else { bool x = k == w.x; float id = x ? (rd.x > 0. ? 1. : 2.) : (rd.y > 0. ? 3. : 4.); c = oak(vec2(x ? p.y : p.x, p.z - uDeep * .5) * s, id + 60., aa); }
+  }
+  vec2 tilt = vec2(dFdx(c.a), dFdy(c.a)) / uPx * .34;   // the far side of a pore catches the lamp, which hangs over the box to the left
+  c.rgb *= clamp(1. + dot(tilt, vec2(.62, -.78)), .72, 1.42);
+  O = vec4(sqrt(clamp(c.rgb, 0., 1.)), clamp(c.a, 0., 1.));
+}</script>
+<script id="shader" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+out vec4 O;
+uniform vec2 uSize, uMid, uHalf;   // the drawing in device px. The opening of the box: its middle from the top left and half its size, in CSS px
+uniform float uPx, uDist, uDeep, uA, uHot, uCold;   // CSS px in 1 device px, the eye over the rim, the depth of the box, the die's radius, the light of a 20 and of a 1
+uniform vec3 uC, uLamp;
+uniform vec2 uPick;   // the face that has won, and how much the others step back
+uniform mat3 uR;
+uniform sampler2D uNum, uOak;
+const float H = 0.7946544722917662;
+const vec3 N[10] = vec3[10](@N@);   // the faces 1 to 10. Number n and 21 - n are opposite
+const vec3 X[20] = vec3[20](@X@);   // right and up on each face, as its number is read
+const vec3 Y[20] = vec3[20](@Y@);
+
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
+float fbm(vec2 p) { float s = 0., a = .5; for (int i = 0; i < 4; i++) { s += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= .5; } return s; }
+
+// ---- the die as 10 slabs, in its own space with radius 1 ----
+void slabs(vec3 o, vec3 d, out float n, out float f, out int face) {
+  n = -1e9; f = 1e9; face = 0;
+  for (int k = 0; k < 10; k++) {
+    float a = dot(N[k], o), b = dot(N[k], d); b = abs(b) < 1e-6 ? 1e-6 : b;
+    float s = sign(b), t = (-H * s - a) / b;
+    if (t > n) { n = t; face = b < 0. ? k : 19 - k; }
+    f = min(f, (H * s - a) / b);
+  }
+}
+float outside(vec3 p) { float m = 0.; for (int k = 0; k < 10; k++) m = max(m, abs(dot(N[k], p))); return m - H; }
+// what the die leaves of a light of some size: 0 in its shadow, 1 far from it
+float past(vec3 p, vec3 l, float wide) {
+  vec3 c = uC - p; float g = dot(c, l), far = uA * 1.06 + wide * 1.26 * max(g + uA, 0.); if (g < -uA || dot(c, c) - g * g > far * far) return 1.;
+  vec3 o = (p - uC) * uR / uA, d = l * uR; float n, f; int i; slabs(o, d, n, f, i);
+  if (f < 0.) return 1.;
+  float t = max((n + f) * .5, 0.), w = wide * t + .012;
+  return smoothstep(-w, w, outside(o + d * t));
+}
+// what the rim of the box leaves of it
+float sill(vec3 p, vec3 l, float wide) { float t = max(uDeep - p.z, 0.) / l.z, w = wide * t + 1.5; vec2 q = uHalf - abs(p.xy + l.xy * t); return smoothstep(-w, w, min(q.x, q.y)); }
+
+// ---- the room over the box ----
+float pane(vec2 q, vec2 h, float w) { vec2 d = abs(q) - h; return smoothstep(w, -w, max(d.x, d.y)); }
+vec3 sky(vec3 o, vec3 d, float rough) {
+  vec3 c = vec3(.030, .027, .036) * (.5 + d.z);
+  if (d.z > .03) {
+    vec2 q = o.xy + d.xy * (uLamp.z - o.z) / d.z;
+    c += vec3(1., .96, .90) * 4.0 * (1. - .6 * uCold) * pane(q - uLamp.xy, vec2(250., 180.), 26. + rough * 420.);
+    c += vec3(.60, .74, 1.) * 1.5 * pane(q - vec2(uHalf.x * 2.4 + 120., -uHalf.y * .8), vec2(60., 380.), 40. + rough * 420.);
+  }
+  return c;
+}
+float lamp(vec3 p, out vec3 l) {   // its light is strongest near the middle of the box, and fades to the corners
+  l = uLamp - p; float d = length(l); l /= d; float k = uLamp.z / d; vec2 w = p.xy / uHalf - vec2(-.10, .08);
+  return k * k * (1. - .55 * uCold) * mix(.58, 1.42, exp(-dot(w, w) * 1.7));
+}
+
+// what a shiny thing in the box sees: its boards, without their grain, or the room
+const vec3 OAK = vec3(.285, .152, .068);
+const float KEY = .46, SOFT = .15;   // how much the lamp and the room light the wood
+vec3 around(vec3 o, vec3 d, float rough) {
+  vec2 side = (uHalf * sign(d.xy) - o.xy) / (abs(d.xy) + 1e-5) * sign(d.xy);
+  float t = min(side.x, side.y); vec3 n = side.x < side.y ? vec3(-sign(d.x), 0, 0) : vec3(0, -sign(d.y), 0);
+  if (d.z < 0.) { float g = -o.z / d.z; if (g < t) { t = g; n = vec3(0, 0, 1); } }
+  vec3 p = o + d * t, l; float e = lamp(p, l);
+  float near = n.z > .5 ? smoothstep(.55 * uA, 1.9 * uA, length(p.xy - uC.xy)) : smoothstep(-.2 * uDeep, uDeep, p.z);
+  vec3 c = OAK * (max(dot(n, l), 0.) * e * sill(p, l, .2) * KEY * near + (.25 + .75 * near) * SOFT);
+  float up = 3. + rough * 60.;
+  return mix(c, sky(o, d, rough), smoothstep(-up, up, p.z - uDeep));
+}
+
+// ---- oiled oak: its color, with the light on its relief, comes from the other drawing. Its alpha says how smooth it is ----
+vec3 wood(vec3 p, vec3 n, vec3 v, float lit, float open) {
+  vec4 w = texture(uOak, gl_FragCoord.xy / uSize); vec3 base = w.rgb * w.rgb, l, r = reflect(-v, n); lit *= lamp(p, l);
+  float nl = max(dot(n, l), 0.), fr = .04 + .14 * pow(1. - clamp(dot(n, v), 0., 1.), 4.);   // oil is no varnish: it shines little, also seen from the side
+  vec3 c = base * (nl * lit * KEY + open * SOFT);
+  c += (n.z > .5 ? sky(p, r, .55) * past(p + n * .6, r, .35) : OAK * .30) * fr * (.25 + .75 * w.a) * open * .8;
+  vec3 far = uC - p; float q = dot(far, far) / (uA * uA);
+  c += base * (vec3(.86, .93, 1.) * uHot * .95 * exp(-q / 4.2) + vec3(1., .045, .03) * uCold * .52 * exp(-q / 3.4)) * open;   // the light of a 20 and of a 1
+  return c;
+}
+vec3 inside(vec3 p, vec3 n, vec3 v) {   // the bottom and the walls
+  vec3 l; lamp(p, l); vec2 w = uHalf - abs(p.xy); float near = min(w.x, w.y), deep = 1. - p.z / uDeep, flat_ = n.z > .5 ? 1. : 0.;
+  float open = flat_ > .5 ? mix(.34, 1., smoothstep(0., uDeep * .95, near)) * mix(.72, 1., smoothstep(0., uDeep * .4, w.x) * smoothstep(0., uDeep * .4, w.y)) : mix(1.25, .62, deep * deep) * mix(.62, 1., smoothstep(0., uDeep * .45, abs(n.x) > .5 ? w.y : w.x));
+  vec3 r = uC - p; float q = length(r);
+  open *= 1. - .82 * clamp(max(dot(n, r) / q, 0.) * uA * uA / (q * q), 0., 1.);
+  if (q < uA * 1.8) open *= mix(.22, 1., smoothstep(-.02, .42, outside((p - uC) * uR / uA)));
+  float joint = flat_ > .5 ? near : min(p.z, abs(n.x) > .5 ? w.y : w.x);   // the dark line where 2 boards meet
+  return wood(p, n, v, sill(p, l, .17) * past(p + n * .6, l, .17), open) * mix(.45, 1., smoothstep(0., 1.6, joint));
+}
+
+// ---- the die ----
+float bent(vec3 m, int f) { return smoothstep(.9995, .985, abs(dot(m, N[f < 10 ? f : 19 - f]))); }   // 1 on the round edges, which flash. The faces only gleam
+vec3 resin(vec3 p, vec3 b, int f, vec3 v) {
+  vec3 m = vec3(0.);
+  for (int k = 0; k < 10; k++) { float s = dot(N[k], b); m += N[k] * (smoothstep(.044, 0., H - s) - smoothstep(.044, 0., H + s)); }   // round edges and corners
+  m = normalize(m);
+  vec2 uv = vec2(dot(b, X[f]), dot(b, Y[f])), at = clamp(uv + .5, .006, .994), cell = vec2(f % 5, f / 5), e = vec2(1.5 / 192., 0.);
+  #define NUM(q) (texture(uNum, (cell + vec2((q).x, 1. - (q).y)) / vec2(5., 4.)).r - .5) * .25
+  float sd = NUM(at), aa = uPx / uA * .75;
+  vec2 g = vec2(NUM(at + e.xy) - NUM(at - e.xy), NUM(at + e.yx) - NUM(at - e.yx)); g /= max(length(g), 1e-5);
+  float ink = smoothstep(-aa, aa, sd) * smoothstep(.02, .12, abs(dot(uR * N[f < 10 ? f : 19 - f], v))), seam = smoothstep(.0125 + aa * .5, .002, abs(sd + .0035));   // the joint round a number
+  vec3 cut = normalize(m + (X[f] * g.x + Y[f] * g.y) * seam * .22), n = uR * cut, l;
+  float e0 = lamp(p, l), lit = e0 * sill(p, l, .17), nl = max(dot(n, l), 0.), nv = clamp(dot(n, v), 0., 1.);
+  float occ = mix(.30, 1., smoothstep(-.75, .55, n.z)) * mix(.45, 1., smoothstep(0., uA, p.z));
+  vec3 r = reflect(-v, n); if (dot(r, uR * N[f < 10 ? f : 19 - f]) * (f < 10 ? 1. : -1.) < 0.) r = reflect(r, n);
+  float fr = .055 + .8 * pow(1. - nv, 5.);
+  // smoke in the resin, seen through its face: thin veils where 2 currents meet
+  vec3 in3 = b + refract(-v, uR * m, .66) * uR * .30; vec2 drift = vec2(fbm(in3.xy * 1.5 + in3.z * 1.1), fbm(in3.yz * 1.5 + 9.));
+  float s1 = fbm(in3.xy * 1.7 + in3.zx * 1.2 + drift * 2.6), veil = pow(1. - abs(2. * s1 - .94), 7.), haze = smoothstep(.40, .74, fbm(in3.zy * 1.3 + drift * 1.8 + 4.));
+  vec3 c = (vec3(.0062, .0064, .0080) + vec3(.036, .039, .048) * veil * (.35 + .65 * haze) + vec3(.0055, .0060, .0080) * haze) * (nl * lit * 2.1 + .24 * occ);
+  vec3 shine = around(p, r, .5), gleam = around(p, r, mix(.24, .10, bent(m, f)));
+  // white inlay: pale and even, with a breath of mother-of-pearl
+  float tide = fbm(uv * 9. + float(f) * 7.); vec3 pearl = mix(vec3(.80, .79, .755), vec3(.74, .79, .83), tide);
+  vec3 white = pearl * (nl * lit * .74 + .25 * occ + shine * .06) * (.94 + .12 * tide);
+  white = mix(white, vec3(.80, .035, .03) * (nl * lit * .8 + .30), uCold * .95) + vec3(.72, .86, 1.) * uHot * .85;
+  white *= mix(1., abs(uPick.x - float(f)) < .5 ? 1.08 : .66, uPick.y);
+  c = mix(c * (1. - .75 * seam), white * (1. - .35 * seam), ink);
+  float up = smoothstep(-.1, .45, r.z);   // the boards under it show less than the lamp over it
+  c += (gleam * mix(.20, mix(.34, 1.1, up), bent(m, f)) + shine * mix(.26, .45, up)) * fr * mix(.5, 1., occ) * (1. - .45 * ink);
+  return c;
+}
+
+// ---- the rim ----
+float around4(vec2 q, vec2 h, float r) { vec2 d = abs(q) - h + r; return length(max(d, 0.)) + min(max(d.x, d.y), 0.) - r; }
+vec3 rim(vec2 q, float edge) {
+  vec2 a = abs(q) - uHalf; bool side = a.x > a.y;
+  vec2 d = abs(q) - uHalf + 10., to = -sign(q) * (max(d.x, d.y) > 0. && min(d.x, d.y) > 0. ? normalize(d) : side ? vec2(1, 0) : vec2(0, 1));
+  float roll = clamp(1. - edge / 7., 0., 1.); vec3 p = vec3(q, uDeep), v = normalize(vec3(-q, uDist)), n = normalize(vec3(to * roll * roll * 2.1, 1.)), l; lamp(p, l);
+  vec3 c = wood(p, n, v, past(p, l, .17), 1.);
+  c *= 1. - .62 * smoothstep(1.3, .2, abs(a.x - a.y) * .7) * step(0., min(a.x, a.y));   // the boards meet at 45 degrees
+  return c * mix(.40, 1., smoothstep(0., 2.2, edge));
+}
+
+vec3 film(vec3 c) { c *= 1.18; c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14); return pow(clamp(c, 0., 1.), vec3(1. / 2.2)); }
+
+void main() {
+  vec2 css = vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y) * uPx, q = vec2(css.x - uMid.x, uMid.y - css.y);
+  vec3 ro = vec3(0, 0, uDeep + uDist), rd = normalize(vec3(q, -uDist)), v = -rd, c = vec3(0.);
+  vec3 o = (ro - uC) * uR / uA, d = rd * uR; float n, f; int face; slabs(o, d, n, f, face);
+  float t = (n + f) * .5, cover = clamp(.5 - outside(o + d * t) * uA / uPx, 0., 1.);
+  if (cover < 1.) {
+    float edge = around4(q, uHalf, 10.);
+    if (edge < uPx) {
+      vec3 w = vec3(uHalf / max(abs(rd.xy), 1e-5), -ro.z / rd.z); float k = min(w.x, min(w.y, w.z)); vec3 p = ro + rd * k;
+      c = inside(p, k == w.z ? vec3(0, 0, 1) : k == w.x ? vec3(-sign(rd.x), 0, 0) : vec3(0, -sign(rd.y), 0), v);
+    }
+    if (edge > -uPx) c = mix(c, rim(q, max(edge, 0.)), smoothstep(-uPx, uPx, edge));
+  }
+  if (cover > 0.) { vec3 b = o + d * min(n, t); c = mix(c, resin(uC + uR * b * uA, b, face, v), cover); }
+  vec2 z = (css - uMid) / (uHalf + 40.); c *= 1. - .24 * dot(z, z);
+  O = vec4(film(c) + (hash(gl_FragCoord.xy) - .5) / 255., 1.);
+}</script>
+<script>
+{
+// THE DIE AS A BODY. Lengths are CSS pixels, z is up from the floor of the box. r is the distance from the middle to a corner.
+const PHI = (1 + Math.sqrt(5)) / 2, LEN = Math.hypot(1, PHI), H = 0.7946544722917662;   // H: from the middle to a face, when r is 1
+const V = [0, 1, 2].flatMap(k => [[0, 1, PHI], [0, 1, -PHI], [0, -1, PHI], [0, -1, -PHI]].map(v => [0, 1, 2].map(i => v[(i + 3 - k) % 3] / LEN)));
+// the 3 corners of each number from 1 to 20, the one over the number first. Opposite numbers add up to 21, as on a real d20
+const FACES = '137 052 186 2b9 57b 496 17a 048 369 08a 39b 0a5 3b7 294 5a7 468 1a8 25b 163 024'.split(' ').map(f => [...f].map(c => parseInt(c, 12)));
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], unit = a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l); };
+const NORMALS = FACES.map(f => unit(f.reduce((s, i) => add(s, V[i]), [0, 0, 0])));
+const turned = (q, b) => {   // the matrix of a quaternion, or of one that is turned a little more by b
+  const [x, y, z, w] = q; return [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), 2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)]; };
+const times = (m, v) => [m[0] * v[0] + m[3] * v[1] + m[6] * v[2], m[1] * v[0] + m[4] * v[1] + m[7] * v[2], m[2] * v[0] + m[5] * v[1] + m[8] * v[2]];
+const spin = (q, w, h) => { const [x, y, z, s] = q, [a, b, c] = w.map(k => k * h / 2), n = [x + a * s + b * z - c * y, y + b * s + c * x - a * z, z + c * s + a * y - b * x, s - a * x - b * y - c * z], l = Math.hypot(...n); return n.map(k => k / l); };
+const anyTurn = (rnd = Math.random) => { const [a, b, c] = [rnd(), rnd() * 2 * Math.PI, rnd() * 2 * Math.PI], s = Math.sqrt(1 - a), t = Math.sqrt(a); return [s * Math.sin(b), s * Math.cos(b), t * Math.sin(c), t * Math.cos(c)]; };
+const topOf = d => { const m = turned(d.q); let best = 0, high = -2; NORMALS.forEach((n, i) => { const z = m[2] * n[0] + m[5] * n[1] + m[8] * n[2]; if (z > high) { high = z; best = i; } }); return { n: best + 1, high }; };
+
+const WOOD = { pull: 84, bounce: 0.5, wall: 0.55, grip: 0.42, side: 0.12, drag: 0.55, quiet: 1.15 };   // pull: gravity in r per second squared
+// 1 step of h seconds in a box of half width a and half depth b. Each corner that touches gets an impulse. hit(strength, isWall) tells of a knock
+function move(d, h, a, b, hit) {
+  const r = d.r, I = 0.28944 * r * r, g = WOOD.pull * r;
+  d.v[2] -= g * h;
+  const m = turned(d.q), touch = [];
+  let low = 0, floor = 0, sx = 0, sy = 0;
+  for (const corner of V) {
+    const p = times(m, corner).map(x => x * r), x = d.p[0] + p[0], y = d.p[1] + p[1], z = d.p[2] + p[2];
+    if (z < 0.05) { touch.push({ p, n: [0, 0, 1], e: WOOD.bounce }); low = Math.max(low, -z); floor++; }
+    if (x > a) { touch.push({ p, n: [-1, 0, 0], e: WOOD.wall }); sx = Math.min(sx, a - x); } else if (x < -a) { touch.push({ p, n: [1, 0, 0], e: WOOD.wall }); sx = Math.max(sx, -a - x); }
+    if (y > b) { touch.push({ p, n: [0, -1, 0], e: WOOD.wall }); sy = Math.min(sy, b - y); } else if (y < -b) { touch.push({ p, n: [0, 1, 0], e: WOOD.wall }); sy = Math.max(sy, -b - y); }
+  }
+  for (const c of touch) {
+    const at = dot(add(d.v, cross(d.w, c.p)), c.n), arm = cross(c.p, c.n);
+    c.k = 1 / (1 + dot(arm, arm) / I); c.j = 0; c.f = [0, 0, 0];
+    c.goal = at < -g * h * 2.5 - r * 0.9 ? -c.e * at : 0;
+    if (at < -r * 2 && hit) hit(-at / r, c.n[2] === 0);
+  }
+  for (let i = 0; i < 10 && touch.length; i++) for (const c of touch) {
+    let u = add(d.v, cross(d.w, c.p)), s = dot(u, c.n);
+    const j = Math.max(c.j + (c.goal - s) * c.k, 0), dj = j - c.j; c.j = j;
+    d.v = add(d.v, c.n, dj); d.w = add(d.w, cross(c.p, c.n), dj / I);
+    u = add(d.v, cross(d.w, c.p)); const t = add(u, c.n, -dot(u, c.n)), speed = Math.hypot(...t);
+    if (speed < 1e-6) continue;
+    const way = t.map(x => x / speed), arm = cross(c.p, way), k = 1 / (1 + dot(arm, arm) / I);
+    let f = add(c.f, way, -speed * k); const size = Math.hypot(...f), most = (c.n[2] ? WOOD.grip : WOOD.side) * c.j;
+    if (size > most) f = f.map(x => x * most / size);
+    const df = add(f, c.f, -1); c.f = f;
+    d.v = add(d.v, df); d.w = add(d.w, cross(c.p, df), 1 / I);
+  }
+  if (floor) { const slow = Math.hypot(...d.w) < 5 ? WOOD.quiet * 2 : WOOD.quiet, k = Math.exp(-slow * h); d.w = d.w.map(x => x * k); const l = Math.exp(-WOOD.drag * h); d.v[0] *= l; d.v[1] *= l; }
+  d.p = [d.p[0] + d.v[0] * h + sx * 0.6, d.p[1] + d.v[1] * h + sy * 0.6, d.p[2] + d.v[2] * h + Math.max(0, low - 0.2) * 0.5];
+  d.q = spin(d.q, d.w, h);
+  d.still = Math.hypot(...d.v) < r * 0.16 && Math.hypot(...d.w) < 0.35 ? (d.still || 0) + h : 0;
+  // leaning on a wall, or on an edge: a small push, so that it always ends flat
+  if (d.still > 0.1 && topOf(d).high < 0.9995) { const away = [-Math.sign(d.p[0]) * (Math.abs(d.p[0]) > a - r * 1.05), -Math.sign(d.p[1]) * (Math.abs(d.p[1]) > b - r * 1.05)]; d.v = add(d.v, [away[0] * r * 1.6, away[1] * r * 1.6, 0]); d.w = add(d.w, [(Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4, 0]); d.still = 0; }
+}
+// a throw: the speed of the finger, kept between a soft one and a hard one, and a spin that nobody can aim
+function toss(d, vx, vy, rnd = Math.random) {
+  const speed = Math.hypot(vx, vy), most = d.r * 46, least = d.r * 20, k = Math.min(Math.max(speed * 1.15, least), most) / (speed || 1);
+  d.v = [vx * k, vy * k, d.r * (2 + 5 * rnd())];
+  const roll = 0.55 + 0.5 * rnd(), any = () => (rnd() + rnd() - 1) * 30;
+  d.w = [-d.v[1] / d.r * roll + any(), d.v[0] / d.r * roll + any(), any()]; d.still = 0;
+}
+// THE NUMBERS. The outlines of Cinzel's figures, 1000 high, with their left edge, right edge and width
+const FIGURES = ["M480 1020Q613 1020 706 956Q800 891 851 775Q901 659 901 500Q901 343 851 226Q800 109 706 44Q613 -20 480 -20Q347 -20 253 44Q159 109 108 226Q57 343 57 500Q57 659 108 775Q159 891 253 956Q347 1020 480 1020ZM480 954Q399 954 359 841Q319 729 319 500Q319 271 359 159Q399 46 480 46Q561 46 601 159Q641 271 641 500Q641 729 601 841Q561 954 480 954Z", "M531 0L531 14L501 14Q470 14 446 36Q423 59 423 90L423 1020L409 1020Q374 997 326 981Q277 964 225 954Q173 943 127 936Q81 930 51 929L51 914L83 914Q123 914 147 894Q171 873 171 821L171 91Q171 60 149 37Q126 14 93 14L63 14L61 0Z", "M137 674L56 913Q94 947 152 971Q210 994 276 1007Q341 1020 406 1020Q517 1020 606 985Q694 950 745 886Q796 821 796 729Q796 660 766 597Q736 534 688 479Q640 423 584 375Q527 327 472 288Q417 249 374 217L657 217Q700 217 734 233Q767 249 795 280Q823 311 847 363L861 363L770 0L59 0L59 14Q117 84 182 158Q247 231 309 307Q370 383 419 459Q469 534 499 608Q529 681 529 751Q529 850 478 905Q427 960 341 954Q249 949 200 877Q151 806 151 674Z", "M381 1017Q490 1019 567 989Q644 960 686 906Q729 853 729 779Q729 720 705 676Q681 633 643 605Q604 577 560 569Q547 566 534 564Q550 561 569 556Q619 541 664 509Q709 477 738 424Q767 370 767 290Q767 197 724 124Q681 50 609 1Q536 -47 444 -71Q351 -94 253 -89Q154 -83 61 -46L64 -31Q153 -33 231 -10Q309 13 369 59Q430 104 464 168Q499 231 499 310Q499 396 459 448Q419 500 357 524Q296 549 229 549L231 563Q297 561 354 593Q411 624 444 681Q477 737 470 807Q467 859 442 891Q417 924 379 939Q341 954 296 951Q210 946 171 881Q133 816 136 691L121 691L51 916Q101 960 186 988Q271 1016 381 1017Z", "M689 1020L703 1020L703 423L764 423Q804 423 823 436Q841 450 854 474L869 474L827 287L703 287L703 91Q703 60 726 37Q750 14 781 14L797 14L797 0L354 0L356 14L370 14Q403 14 426 36Q450 59 450 91L450 287L-6 287L-6 301ZM450 423L450 667L209 423Z", "M659 786L240 753L204 613Q333 644 434 633Q534 621 604 576Q674 530 709 458Q744 386 740 294Q736 189 684 112Q631 36 550 -11Q469 -57 374 -77Q279 -97 188 -88Q97 -79 26 -44L29 -30Q66 -31 119 -21Q173 -11 231 10Q290 31 342 68Q394 104 429 154Q463 204 467 271Q473 356 423 404Q373 453 285 460Q197 467 86 424L73 431L190 949L589 981Q634 981 660 1001Q686 1021 701 1053L716 1053Z", "M754 1049L760 1039Q617 994 534 935Q450 876 409 799Q369 721 356 626Q343 531 343 414Q343 297 353 217Q363 137 391 96Q419 56 474 56Q530 56 560 91Q590 127 602 184Q614 241 614 307Q614 386 602 433Q590 480 569 504Q549 527 519 534Q486 544 454 534Q423 524 401 507L391 519Q414 564 459 592Q503 620 558 629Q613 637 668 624Q723 611 769 575Q816 539 844 476Q871 414 870 323Q870 230 826 152Q783 74 696 28Q610 -19 477 -21Q346 -23 254 26Q161 76 113 179Q64 281 64 439Q64 583 107 701Q150 820 236 903Q321 986 451 1025Q581 1064 754 1049Z", "M16 699L30 699Q46 741 70 763Q94 784 137 784L583 784L499 591Q480 551 451 493Q423 434 387 367Q351 300 316 231Q280 163 246 103Q213 43 190 0L404 0Q414 40 432 98Q450 156 472 223Q494 290 517 357Q540 424 561 481Q581 539 599 577L776 1000L56 997Z", "M104 733Q104 823 148 887Q191 951 267 986Q343 1020 439 1020Q529 1020 605 991Q681 961 727 906Q773 851 773 777Q773 711 734 665Q694 619 634 594Q609 583 583 577Q610 563 636 550Q693 519 739 483Q786 447 813 398Q840 349 840 279Q840 183 788 116Q736 49 641 14Q546 -20 420 -20Q351 -20 285 -7Q219 6 164 34Q110 61 77 111Q44 160 46 233Q46 294 70 339Q94 384 133 414Q171 443 214 461Q230 469 247 474Q224 490 204 510Q160 549 132 604Q104 660 104 733ZM311 433Q309 429 306 424Q261 366 260 264Q260 164 305 108Q350 51 429 46Q480 43 521 60Q561 77 584 110Q607 143 607 183Q607 213 595 238Q583 263 556 287Q529 311 486 337Q444 363 384 393Q350 410 311 433ZM516 614Q519 619 523 626Q544 666 554 714Q563 761 561 799Q560 863 528 907Q496 951 434 953Q379 956 347 917Q316 879 316 821Q316 780 334 749Q353 717 396 686Q440 654 514 614Q516 614 516 614Z", "M177 -54L173 -44Q316 0 399 59Q481 119 523 195Q564 271 576 367Q589 463 589 579Q589 697 579 777Q570 857 543 898Q516 939 459 939Q403 939 372 903Q341 867 329 811Q317 754 319 687Q319 609 330 561Q341 514 364 491Q386 467 413 460Q449 450 479 460Q510 470 530 487L540 476Q517 431 473 403Q429 374 374 366Q320 357 264 371Q209 384 162 421Q116 457 88 519Q60 581 61 671Q63 769 106 846Q150 923 237 969Q324 1014 454 1016Q653 1019 761 906Q869 793 869 556Q869 413 826 294Q783 174 696 91Q610 9 481 -31Q353 -70 177 -54Z"], WIDTHS = [[57, 901, 960], [51, 531, 583], [56, 861, 910], [51, 767, 833], [-6, 869, 901], [26, 740, 819], [64, 870, 931], [16, 776, 797], [46, 840, 886], [61, 869, 931]];
+const MIDDLES = FACES.map(f => f.reduce((s, i) => add(s, V[i], 1 / 3), [0, 0, 0])), UP = FACES.map((f, i) => unit(add(V[f[0]], MIDDLES[i], -1))), RIGHT = UP.map((u, i) => cross(u, NORMALS[i]));
+const S = 192, REACH = 24;   // each number has a square of S pixels. The picture holds the distance to the rim of the number, up to REACH pixels
+function numbers() {
+  const w = S * 5, h = S * 4, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff';
+  for (let n = 1; n <= 20; n++) {
+    const marks = [...String(n)].map(Number), k = 0.302 * S / 1000, first = WIDTHS[marks[0]][0], last = WIDTHS[marks.at(-1)], all = marks.reduce((s, m) => s + WIDTHS[m][2], 0) - first - (last[2] - last[1]);
+    let x = -first - all / 2; const X = ((n - 1) % 5 + 0.5) * S, Y = (Math.floor((n - 1) / 5) + 0.5) * S + (n < 10 ? 0.066 : 0.092) * S + 500 * k;
+    for (const m of marks) { g.setTransform(k, 0, 0, -k, X + x * k, Y); g.fill(new Path2D(FIGURES[m])); x += WIDTHS[m][2]; }
+    if (n === 6 || n === 9) { g.setTransform(k, 0, 0, -k, X, Y); g.fillRect(-330, -250, 660, 95); }   // the line that tells a 6 from a 9
+  }
+  const a = g.getImageData(0, 0, w, h).data, far = 1e9, out = new Float32Array(w * h), inn = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) { const v = a[i * 4 + 3] / 255, d = 0.5 - v; out[i] = v === 1 ? 0 : v === 0 ? far : Math.max(0, d) ** 2; inn[i] = v === 1 ? far : v === 0 ? 0 : Math.max(0, -d) ** 2; }
+  const n = Math.max(w, h), f = new Float32Array(n), v = new Int32Array(n), z = new Float32Array(n + 1);
+  const row = (d, from, step, count) => {   // the squared distance along 1 row (Felzenszwalb and Huttenlocher)
+    for (let q = 0; q < count; q++) f[q] = d[from + q * step]; v[0] = 0; z[0] = -far; z[1] = far;
+    for (let q = 1, k = 0; q < count; q++) { let s; do { const r = v[k]; s = (f[q] - f[r] + q * q - r * r) / (q - r) / 2; } while (s <= z[k] && --k > -1); k++; v[k] = q; z[k] = s; z[k + 1] = far; }
+    for (let q = 0, k = 0; q < count; q++) { while (z[k + 1] < q) k++; const r = v[k]; d[from + q * step] = f[r] + (q - r) ** 2; } };
+  for (const d of [out, inn]) { for (let x = 0; x < w; x++) row(d, x, w, h); for (let y = 0; y < h; y++) row(d, y * w, 1, w); }
+  return { w, h, data: Uint8Array.from(out, (o, i) => Math.round(Math.min(Math.max(127.5 + (Math.sqrt(inn[i]) - Math.sqrt(o)) / REACH * 127.5, 0), 255))) };
+}
+
+// THE DRAWING
+const $ = id => document.getElementById(id), canvas = $('box'), plate = $('plate'), gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
+const say = (text, big) => { plate.className = big ? 'sum' : ''; const s = document.createElement('span'), [n, word] = [].concat(text); s.textContent = n; if (word) { const w = document.createElement('small'); w.textContent = word; s.append(w); } plate.replaceChildren(s); };
+const vec = list => list.map(v => 'vec3(' + v.map(x => x.toFixed(7)).join() + ')').join();
+let at = {}, ready = false, main = null, oak = null, grain = '';
+function program(name) {
+  const shader = (kind, text) => { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); return s; }, p = gl.createProgram(), where = {};
+  const words = $(name).textContent.trim().replace('@N@', vec(NORMALS.slice(0, 10))).replace('@X@', vec(RIGHT)).replace('@Y@', vec(UP));
+  gl.attachShader(p, shader(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;gl_Position=vec4(p,0,1);}')); const f = shader(gl.FRAGMENT_SHADER, words); gl.attachShader(p, f); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(f) || gl.getProgramInfoLog(p));
+  for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const u = gl.getActiveUniform(p, i).name; where[u] = gl.getUniformLocation(p, u); }
+  return { p, where };
+}
+function build() {
+  oak = { ...program('oak'), picture: gl.createTexture(), frame: gl.createFramebuffer() }; main = program('shader'); grain = '';
+  const { w, h, data } = numbers(), soft = (low) => { for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, low], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); };
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, data); soft(gl.LINEAR);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, oak.picture); soft(gl.LINEAR_MIPMAP_LINEAR);
+  gl.useProgram(main.p); gl.uniform1i(main.where.uNum, 0); gl.uniform1i(main.where.uOak, 1);
+  ready = true;
+}
+function place(w, h) { gl.viewport(0, 0, w, h); gl.uniform2f(at.uSize, w, h); gl.uniform2f(at.uMid, ...mid); gl.uniform2f(at.uHalf, ...half); gl.uniform1f(at.uPx, innerWidth / w); gl.uniform1f(at.uDist, dist); gl.uniform1f(at.uDeep, deep); gl.uniform1f(at.uA, die.r); }
+function saw() {   // the wood does not move: its boards are drawn once for each size of the screen
+  const k = Math.min(devicePixelRatio || 1, 3, gl.getParameter(gl.MAX_TEXTURE_SIZE) / Math.max(innerWidth, innerHeight)), w = Math.floor(innerWidth * k), h = Math.floor(innerHeight * k), size = [w, h, ...mid, ...half].join();
+  if (size === grain) return; grain = size;
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, oak.frame); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, oak.picture, 0);
+  gl.useProgram(oak.p); at = oak.where; place(w, h); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.generateMipmap(gl.TEXTURE_2D);
+}
+const die = { r: 75, p: [0, 0, 60], v: [0, 0, 0], w: [0, 0, 0], q: [0, 0, 0, 1], still: 0 };
+let half = [100, 100], mid = [100, 100], deep = 170, dist = 1100, hot = 0, cold = 0, pick = 0, won = 20, fine = 1;
+function fit() {   // the opening of the box is the screen without its rim
+  const top = $('top').offsetHeight, low = $('front').offsetHeight, w = innerWidth, h = innerHeight, old = [...half], r = die.r;
+  half = [Math.max(w - 30, 80) / 2, Math.max(h - top - low, 80) / 2]; mid = [w / 2, top + half[1]];
+  die.r = Math.min(Math.max(Math.min(...half) * 0.46, 34), 140); deep = die.r * 2.3; dist = 2.1 * (half[0] + half[1]);
+  die.p = [die.p[0] * half[0] / old[0], die.p[1] * half[1] / old[1], die.p[2] * die.r / r];
+  for (const i of [0, 1]) { const m = Math.max(half[i] - die.r, 0); die.p[i] = Math.min(Math.max(die.p[i], -m), m); }
+  wake();
+}
+function draw(sharp) {
+  if (!ready || gl.isContextLost()) return;
+  const dpr = devicePixelRatio || 1, k = sharp ? Math.min(dpr, 3) : Math.min(dpr, 2) * fine, w = Math.round(innerWidth * k), h = Math.round(innerHeight * k);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  saw(); gl.useProgram(main.p); at = main.where; place(w, h);
+  gl.uniform1f(at.uHot, hot); gl.uniform1f(at.uCold, cold); gl.uniform2f(at.uPick, won - 1, pick); gl.uniform3f(at.uC, ...die.p); gl.uniformMatrix3fv(at.uR, false, turned(die.q)); gl.uniform3f(at.uLamp, -0.75 * half[0] - 80, 0.55 * half[1] + 60, deep + 1.15 * Math.max(...half) + 330);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+// THE GAME
+const calm = matchMedia('(prefers-reduced-motion: reduce)'), keep = { get(k, d) { try { return JSON.parse(localStorage.getItem('d20-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('d20-' + k, JSON.stringify(v)); } catch {} } };
+let mode = 'rest', lately = [], shown = 0, turn = null, hint = 0;
+const hand = { id: null, x: 0, y: 0, from: null, trail: [] }, HINT = 'Lancia il dado con il ' + (matchMedia('(pointer: coarse)').matches ? 'dito' : 'mouse');
+const tellPast = () => { const box = $('past'), list = lately.slice(1, 4); box.setAttribute('aria-label', list.length ? 'Tiri precedenti: ' + list.join(', ') : ''); box.replaceChildren(...list.map((n, i) => { const s = document.createElement('span'); s.textContent = n; s.style.opacity = 1 - i * 0.2; return s; })); };
+const facing = (n, turnBy) => {   // the number n on top, read from below, turned a little
+  const x = RIGHT[n - 1], y = UP[n - 1], z = NORMALS[n - 1], m = [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]], t = m[0] + m[4] + m[8];
+  let q; if (t > 0) { const s = Math.sqrt(t + 1) * 2; q = [(m[5] - m[7]) / s, (m[6] - m[2]) / s, (m[1] - m[3]) / s, s / 4]; }
+  else if (m[0] > m[4] && m[0] > m[8]) { const s = Math.sqrt(1 + m[0] - m[4] - m[8]) * 2; q = [s / 4, (m[3] + m[1]) / s, (m[6] + m[2]) / s, (m[5] - m[7]) / s]; }
+  else if (m[4] > m[8]) { const s = Math.sqrt(1 + m[4] - m[0] - m[8]) * 2; q = [(m[3] + m[1]) / s, s / 4, (m[7] + m[5]) / s, (m[6] - m[2]) / s]; }
+  else { const s = Math.sqrt(1 + m[8] - m[0] - m[4]) * 2; q = [(m[6] + m[2]) / s, (m[7] + m[5]) / s, s / 4, (m[1] - m[3]) / s]; }
+  for (let i = 0; i < 24; i++) q = spin(q, [0, 0, turnBy], 1 / 24); return q; };
+function flat() {   // how far the die still has to turn, so that its lower face lies flat
+  const { n } = topOf(die), up = times(turned(die.q), NORMALS[n - 1]), axis = cross(up, [0, 0, 1]), l = Math.hypot(...axis);
+  turn = { n, w: l > 1e-6 ? unit(axis).map(x => x * Math.asin(Math.min(l, 1))) : [0, 0, 0], left: 0.12 }; mode = 'flat';
+}
+function tell(n, isNew) {
+  shown = won = n; say([n, n === 20 ? 'Critico' : n === 1 ? 'Fallimento' : ''], true);
+  if (isNew) lately = [n, ...lately].slice(0, 4);
+  tellPast();
+}
+let thrown = false, acc = 0, last = 0, raf = 0, slow = 0, fast = 0;
+const goal = z => [(hand.x - mid[0]), (mid[1] - hand.y)].map((x, i) => { const m = Math.max(half[i] - die.r * 1.02, 0); return Math.min(Math.max(x * (deep + dist - z) / dist, -m), m); });
+function hold(h) {   // the die hangs under the finger, and turns as it is moved
+  const z = die.r * 2.15, to = [...goal(z), z], v = die.v;
+  for (let i = 0; i < 3; i++) { v[i] += ((to[i] - die.p[i]) * 620 - v[i] * 42) * h; die.p[i] += v[i] * h; }
+  const want = [-v[1] / die.r * 0.75, v[0] / die.r * 0.75, 0], k = 1 - Math.exp(-9 * h); die.w = die.w.map((x, i) => x + (want[i] - x) * k); die.q = spin(die.q, die.w, h);
+}
+function simulate(dt) {
+  acc = Math.min(acc + dt, 0.06); const h = 1 / 480;
+  for (; acc >= h; acc -= h) {
+    if (mode === 'hand') hold(h);
+    else if (mode === 'fly') { move(die, h, half[0], half[1], knock); if (die.still > 0.12) flat(); }
+    else if (mode === 'flat') { const s = Math.min(h, turn.left); die.q = spin(die.q, turn.w.map(x => x / 0.12), s); die.p[2] += (die.r * H - die.p[2]) * 0.06; turn.left -= s; if (turn.left <= 1e-6) { die.p[2] = die.r * H; die.v = [0, 0, 0]; die.w = [0, 0, 0]; mode = 'rest'; tell(turn.n, thrown); pick ||= 0.001; } }
+  }
+  const k = 1 - Math.exp(-dt * 4.5), light = mode === 'rest' ? shown : 0, lit = +(light > 0); pick += (lit - pick) * k; if (Math.abs(lit - pick) < 0.004) pick = lit; hot += ((light === 20) - hot) * k; cold += ((light === 1) - cold) * k;
+  if (Math.abs((light === 20) - hot) < 0.004) hot = +(light === 20); if (Math.abs((light === 1) - cold) < 0.004) cold = +(light === 1);
+}
+const busy = () => mode !== 'rest' || hot % 1 || cold % 1 || pick % 1;
+function frame(now) {
+  raf = 0; const dt = Math.min((now - last) / 1000, 0.05); last = now;
+  if (busy()) { if (dt > 0.026) slow++; else fast++; if (slow > 8 && slow > fast) { fine = Math.max(fine * 0.82, 0.5); slow = fast = 0; } else if (fast > 90) slow = fast = 0; }   // a slow phone gets a coarser picture while the die moves
+  simulate(dt); const more = busy(); draw(!more); if (more) raf = requestAnimationFrame(frame);
+}
+function wake() { if (raf) return; last = performance.now(); raf = requestAnimationFrame(frame); }
+function go(vx, vy) {
+  toss(die, vx, vy); thrown = true; mode = 'fly'; shown = 0;
+  if (calm.matches) { for (let i = 0; i < 5000 && mode === 'fly'; i++) { move(die, 1 / 480, half[0], half[1]); if (die.still > 0.12) flat(); } }
+  wake();
+}
+canvas.addEventListener('pointerdown', e => {
+  if (hand.id !== null || e.button > 0) return; e.preventDefault(); canvas.focus({ preventScroll: true }); unlock();
+  hand.id = e.pointerId; try { canvas.setPointerCapture(e.pointerId); } catch {} Object.assign(hand, { x: e.clientX, y: e.clientY, from: [e.clientX, e.clientY], trail: [[e.clientX, e.clientY, e.timeStamp]] });
+});
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerId !== hand.id) return; const all = e.getCoalescedEvents?.() ?? []; for (const p of all.length ? all : [e]) hand.trail.push([p.clientX, p.clientY, p.timeStamp]); hand.x = e.clientX; hand.y = e.clientY; if (hand.trail.length > 60) hand.trail.splice(0, hand.trail.length - 60);
+  if (mode !== 'hand' && Math.hypot(hand.x - hand.from[0], hand.y - hand.from[1]) > 8) { mode = 'hand'; canvas.className = 'held'; plate.classList.add('off'); clearTimeout(hint); wake(); }
+});
+function letGo(e) {
+  if (e.pointerId !== hand.id) return; hand.id = null; canvas.className = ''; unlock();
+  if (mode !== 'hand') { if (mode === 'rest') remind(); return; }   // a tap does not roll
+  const now = e.timeStamp, t = hand.trail.filter(p => now - p[2] < 130), a = t[0], b = t.at(-1), dt = a && b ? Math.max(b[2] - a[2], 12) / 1000 : 1, v = a && b && t.length > 1 ? [(b[0] - a[0]) / dt, (a[1] - b[1]) / dt] : [0, 0];
+  if (e.type !== 'pointercancel' && Math.hypot(...v) > 160) return go(...v);
+  thrown = false; mode = 'fly'; die.v = die.v.map(x => x * 0.3); die.still = 0; wake();   // put down, not thrown
+}
+canvas.addEventListener('pointerup', letGo); canvas.addEventListener('pointercancel', letGo); canvas.addEventListener('touchend', () => unlock());
+for (const kind of ['touchstart', 'touchmove', 'contextmenu', 'gesturestart']) canvas.addEventListener(kind, e => e.preventDefault(), { passive: false });
+canvas.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && mode === 'rest') { e.preventDefault(); unlock(); plate.classList.add('off'); die.p[2] = die.r * 1.8; const a = Math.random() * 2 * Math.PI, s = die.r * (22 + 18 * Math.random()); go(Math.cos(a) * s, Math.sin(a) * s); } });
+function remind() { clearTimeout(hint); const n = shown; say(HINT); hint = setTimeout(() => { if (mode === 'rest' && n) tell(n, false); }, 1800); }
+
+// THE SOUND: hard resin on oak. Each knock is a short click, and 3 tones of the board that die away fast
+let audio = null, hiss = null, lastKnock = 0, loud = keep.get('sound', true);
+function unlock() { if (!loud) return; try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== 'running') audio.resume(); if (!hiss) { hiss = audio.createBuffer(1, audio.sampleRate * 0.1, audio.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } } catch { audio = null; } }
+function knock(strength, onWall) { if (audio && loud && audio.state === 'running') strike(audio, audio.currentTime, strength, onWall); }
+function strike(audio, now, strength, onWall) {
+  const v = Math.min(strength / 34, 1) ** 1.4; if (now - lastKnock < 0.014 || v < 0.012) return; lastKnock = now;
+  const part = (node, size, length) => { const g = audio.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(size, now + 0.0012); g.gain.exponentialRampToValueAtTime(0.0001, now + length); node.connect(g); g.connect(audio.destination); };
+  const tone = (onWall ? 295 : 228) * (0.94 + Math.random() * 0.12);   // the walls are shorter boards than the bottom
+  for (const [k, size, length] of [[1, 0.33, 0.13], [2.32, 0.18, 0.075], [4.25, 0.08, 0.04]]) { const o = audio.createOscillator(); o.frequency.setValueAtTime(tone * k * 1.04, now); o.frequency.exponentialRampToValueAtTime(tone * k, now + 0.03); part(o, v * size, length); o.start(now); o.stop(now + length + 0.02); }
+  const n = audio.createBufferSource(), f = audio.createBiquadFilter(); n.buffer = hiss; f.type = 'bandpass'; f.frequency.value = (onWall ? 3100 : 2500) * (0.9 + Math.random() * 0.2); f.Q.value = 0.8; n.connect(f); part(f, v * 0.34, 0.022); n.start(now, Math.random() * 0.05);
+}
+const sound = $('sound'), tellSound = () => sound.setAttribute('aria-pressed', loud);
+sound.addEventListener('click', () => { loud = !loud; keep.set('sound', loud); tellSound(); if (loud) unlock(); }); tellSound();
+
+if (!gl) say('Qui il 3D non \u00E8 disponibile');
+else {
+  say(HINT); tellPast(); die.q = facing(20, -0.22); die.p = [0, 0, die.r * H];
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; }); canvas.addEventListener('webglcontextrestored', () => { build(); wake(); });
+  try { build(); } catch (e) { console.error(e); say('Qui il 3D non \u00E8 disponibile'); }
+  addEventListener('resize', fit); document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); }); fit();
+}
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // a copy on the phone, for when there is no network
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Dado d20</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Una scatola di rovere con un dado ombra d20: si lancia con il dito.">
+<meta name="description" content="Una scatola di rovere con un dado ombra d20: si lancia con il dito. Con un 20 succede qualcosa di epico.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -24,12 +24,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 canvas.held{cursor:grabbing}
 #top{position:fixed;top:0;visibility:hidden;width:1px;height:calc(16px + env(safe-area-inset-top,0px))}
 #front{position:fixed;inset:auto 0 0;height:calc(74px + env(safe-area-inset-bottom,0px));padding:10px max(14px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(16px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;pointer-events:none;font:700 15px/1.2 Cinzel,"Times New Roman",serif;color:#efe6da}
-#plate{min-width:104px;height:42px;padding:0 20px;display:grid;place-items:center;border-radius:5px;white-space:nowrap;color:#f3f2ee;text-shadow:0 0 1px #000,0 1px 1px #000;background:radial-gradient(circle at 8px 50%,#0c0c0e 0 1.6px,#9a9ea8 2px 2.6px,#0000 3px),radial-gradient(circle at calc(100% - 8px) 50%,#0c0c0e 0 1.6px,#9a9ea8 2px 2.6px,#0000 3px),linear-gradient(172deg,#4a4d55,#2a2c32 40%,#1b1c21 72%,#2b2d33);box-shadow:inset 0 1px 0 #8a8e98,inset 0 -1px 0 #08080a,0 2px 5px #000c,0 0 0 1px #050506}
+#plate{pointer-events:auto;min-width:104px;height:42px;padding:0 20px;display:grid;place-items:center;border-radius:5px;white-space:nowrap;color:#f3f2ee;text-shadow:0 0 1px #000,0 1px 1px #000;background:radial-gradient(circle at 8px 50%,#0c0c0e 0 1.6px,#9a9ea8 2px 2.6px,#0000 3px),radial-gradient(circle at calc(100% - 8px) 50%,#0c0c0e 0 1.6px,#9a9ea8 2px 2.6px,#0000 3px),linear-gradient(172deg,#4a4d55,#2a2c32 40%,#1b1c21 72%,#2b2d33);box-shadow:inset 0 1px 0 #8a8e98,inset 0 -1px 0 #08080a,0 2px 5px #000c,0 0 0 1px #050506}
 #plate.sum{font-size:27px;line-height:1}
 #plate.sum small{font-size:15px;margin-left:9px}
 #plate span{display:flex;align-items:baseline;transition:opacity .25s}
 #plate.off span{opacity:0}
-#past{display:flex;gap:13px;font-size:17px;text-shadow:0 1px 1px #000;white-space:nowrap}
+#past{display:flex;flex-wrap:wrap;gap:0 13px;height:1.2em;overflow:hidden;font-size:17px;text-shadow:0 1px 1px #000;white-space:nowrap}
 #sound{justify-self:end;width:44px;height:44px;padding:11px;border:0;background:none;color:inherit;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 1px 1px #000)}
 #sound:focus-visible{outline:2px solid #dfe3ea;outline-offset:-3px;border-radius:8px}
 #sound svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -110,6 +110,13 @@ uniform vec3 uC, uLamp;
 uniform vec2 uPick;   // the face that has won, and how much the others step back
 uniform mat3 uR;
 uniform sampler2D uNum, uOak;
+// what happens on a 20: figures that rise out of the bottom of the box, marks on the wood, 3 lights, and the lamp that goes down
+uniform sampler2D uFigA, uFigB, uMark;
+uniform vec3 uFig, uEyes, uHotC, uMarkC;   // uFig: the height of a figure in px, how deep it still stands in the wood, and the light along the line where it comes out
+uniform vec4 uMarkAt, uMarkHow, uLit[3];   // the middle, half size and progress of the marks. How they turn, how much they burn, how long they glow. A light: its place and its reach
+uniform vec3 uLitC[3];
+uniform float uDim;
+#define MOON mix(vec3(1.), vec3(.50, .70, 1.16), min(uDim * 1.25, 1.))   // as it goes down, the lamp turns to moonlight
 const float H = 0.7946544722917662;
 const vec3 N[10] = vec3[10](@N@);   // the faces 1 to 10. Number n and 21 - n are opposite
 const vec3 X[20] = vec3[20](@X@);   // right and up on each face, as its number is read
@@ -147,14 +154,14 @@ vec3 sky(vec3 o, vec3 d, float rough) {
   vec3 c = vec3(.030, .027, .036) * (.5 + d.z);
   if (d.z > .03) {
     vec2 q = o.xy + d.xy * (uLamp.z - o.z) / d.z;
-    c += vec3(1., .96, .90) * 4.0 * (1. - .6 * uCold) * pane(q - uLamp.xy, vec2(250., 180.), 26. + rough * 420.);
+    c += vec3(1., .96, .90) * MOON * 4.0 * (1. - .6 * uCold) * (1. - .88 * uDim) * pane(q - uLamp.xy, vec2(250., 180.), 26. + rough * 420.);
     c += vec3(.60, .74, 1.) * 1.5 * pane(q - vec2(uHalf.x * 2.4 + 120., -uHalf.y * .8), vec2(60., 380.), 40. + rough * 420.);
   }
   return c;
 }
 float lamp(vec3 p, out vec3 l) {   // its light is strongest near the middle of the box, and fades to the corners
   l = uLamp - p; float d = length(l); l /= d; float k = uLamp.z / d; vec2 w = p.xy / uHalf - vec2(-.10, .08);
-  return k * k * (1. - .55 * uCold) * mix(.58, 1.42, exp(-dot(w, w) * 1.7));
+  return k * k * (1. - .55 * uCold) * (1. - uDim) * mix(.58, 1.42, exp(-dot(w, w) * 1.7));
 }
 
 // what a shiny thing in the box sees: its boards, without their grain, or the room
@@ -172,13 +179,21 @@ vec3 around(vec3 o, vec3 d, float rough) {
 }
 
 // ---- oiled oak: its color, with the light on its relief, comes from the other drawing. Its alpha says how smooth it is ----
+vec3 tint = vec3(1.); float steel = 0.;   // what the next bit of wood is stained with, and whether it is steel
+vec3 fires(vec3 p, vec3 n, float soft) {   // the light that the 3 lights throw on a place
+  vec3 c = vec3(0.);
+  for (int i = 0; i < 3; i++) { vec3 d = uLit[i].xyz - p; float q = dot(d, d), r2 = uLit[i].w * uLit[i].w; if (r2 > 0.) c += uLitC[i] * mix(max(dot(n, d) / sqrt(q + 1.), 0.), 1., soft) * r2 / (q + r2 * .55) * exp(-q / (r2 * 4.)); }
+  return c;
+}
 vec3 wood(vec3 p, vec3 n, vec3 v, float lit, float open) {
-  vec4 w = texture(uOak, gl_FragCoord.xy / uSize); vec3 base = w.rgb * w.rgb, l, r = reflect(-v, n); lit *= lamp(p, l);
+  vec4 w = texture(uOak, gl_FragCoord.xy / uSize); vec3 base = mix(w.rgb * w.rgb * tint, vec3(.20, .21, .235), steel), l, r = reflect(-v, n); lit *= lamp(p, l);
   float nl = max(dot(n, l), 0.), fr = .04 + .14 * pow(1. - clamp(dot(n, v), 0., 1.), 4.);   // oil is no varnish: it shines little, also seen from the side
-  vec3 c = base * (nl * lit * KEY + open * SOFT);
+  vec3 c = base * MOON * (nl * lit * KEY + open * SOFT * (1. - .25 * uDim));
   c += (n.z > .5 ? sky(p, r, .55) * past(p + n * .6, r, .35) : OAK * .30) * fr * (.25 + .75 * w.a) * open * .8;
   vec3 far = uC - p; float q = dot(far, far) / (uA * uA);
-  c += base * (vec3(.86, .93, 1.) * uHot * .95 * exp(-q / 4.2) + vec3(1., .045, .03) * uCold * .52 * exp(-q / 3.4)) * open;   // the light of a 20 and of a 1
+  if (steel > 0.) { vec3 h = normalize(l + v); c += steel * (around(p, r, .20) * (.45 + .35 * fr) * open + MOON * lit * (.9 * pow(max(dot(n, h), 0.), 26.))); for (int i = 0; i < 3; i++) if (uLit[i].w > 0.) { vec3 d = normalize(uLit[i].xyz - p); c += steel * open * uLitC[i] * .55 * pow(max(dot(n, normalize(d + v)), 0.), 18.); } }
+  c += base * fires(p, n, .07) * open;
+  c += base * (uHotC * uHot * .95 * exp(-q / 4.2) + vec3(1., .045, .03) * uCold * .52 * exp(-q / 3.4)) * open;   // the light of a 20 and of a 1
   return c;
 }
 vec3 inside(vec3 p, vec3 n, vec3 v) {   // the bottom and the walls
@@ -188,7 +203,22 @@ vec3 inside(vec3 p, vec3 n, vec3 v) {   // the bottom and the walls
   open *= 1. - .82 * clamp(max(dot(n, r) / q, 0.) * uA * uA / (q * q), 0., 1.);
   if (q < uA * 1.8) open *= mix(.22, 1., smoothstep(-.02, .42, outside((p - uC) * uR / uA)));
   float joint = flat_ > .5 ? near : min(p.z, abs(n.x) > .5 ? w.y : w.x);   // the dark line where 2 boards meet
-  return wood(p, n, v, sill(p, l, .17) * past(p + n * .6, l, .17), open) * mix(.45, 1., smoothstep(0., 1.6, joint));
+  float seam = mix(.45, 1., smoothstep(0., 1.6, joint)), over = 0., self = 1., eyes = 0., line = 0.; vec3 burn = vec3(1.), ember = vec3(0.); tint = vec3(1.); steel = 0.;
+  if (flat_ > .5 && uMarkAt.z > 0.) {   // marks on the wood: each place has the time when they reach it
+    vec2 m = (p.xy - uMarkAt.xy) / uMarkAt.z; float d = length(m), a = d < .60 ? uMarkHow.x : uMarkHow.y; m = mat2(cos(a), -sin(a), sin(a), cos(a)) * m;
+    if (max(abs(m.x), abs(m.y)) < 1.) { vec4 k = texture(uMark, m * vec2(.5, -.5) + .5); float t = uMarkAt.w - k.r / max(k.a, .01), on = k.a * smoothstep(0., .015, t); burn = vec3(1. - .86 * on * uMarkHow.z); ember = uMarkC * on * (exp(-max(t, 0.) * uMarkHow.w) + .9 * exp(-max(t, 0.) * 30.)); }
+  }
+  if (flat_ > .5 && uFig.x > 0.) {
+    vec2 at = gl_FragCoord.xy / uSize, go = l.xy / l.z * 1.8 * uDist / (uDist + uDeep) / (uSize * uPx);
+    vec4 a = texture(uFigA, at), b = texture(uFigB, at); float h = a.z * uFig.x - uFig.y; over = a.w * smoothstep(-1., 3., h);
+    float h0 = max(h, 0.) * over, dz = uFig.x * .115, hide = 0., j = hash(gl_FragCoord.xy + .5);
+    for (int i = 0; i < 6; i++) { float z = (float(i) + j) * dz + 2.; vec4 f = texture(uFigA, at + go * z); hide = max(hide, f.w * smoothstep(0., 11., f.z * uFig.x - uFig.y - h0 - z)); }
+    self = 1. - .92 * hide; vec2 xy = a.xy * 2. - 1.; n = normalize(mix(n, vec3(xy * 1.55, sqrt(max(1. - dot(xy, xy), .02))), over));
+    float dark = smoothstep(.14, .24, b.y) * (1. - smoothstep(.42, .54, b.y)); steel = over * smoothstep(.42, .58, b.y) * (1. - smoothstep(.76, .88, b.y)); eyes = over * smoothstep(.80, .93, b.y); line = a.w * exp(-h * h / 30.) * uFig.z;
+    tint = mix(vec3(1.), vec3(1.06, .94, .84) * (1. - .64 * dark), over); open *= mix(1. - .45 * hide, mix(.12, 1., b.x), over); p.z += h0; seam = mix(seam, 1., over); burn = mix(burn, vec3(1.), over); ember *= 1. - over;
+  }
+  tint *= burn; vec3 c = wood(p, n, v, sill(p, l, .17) * past(p + n * .6, l, .17) * self, open) * seam; tint = vec3(1.); steel = 0.;
+  return mix(c, uEyes * (1.1 + .5 * n.z), eyes) + uEyes * line + ember;
 }
 
 // ---- the die ----
@@ -214,9 +244,10 @@ vec3 resin(vec3 p, vec3 b, int f, vec3 v) {
   vec3 shine = around(p, r, .5), gleam = around(p, r, mix(.24, .10, bent(m, f)));
   // white inlay: pale and even, with a breath of mother-of-pearl
   float tide = fbm(uv * 9. + float(f) * 7.); vec3 pearl = mix(vec3(.80, .79, .755), vec3(.74, .79, .83), tide);
-  vec3 white = pearl * (nl * lit * .74 + .25 * occ + shine * .06) * (.94 + .12 * tide);
-  white = mix(white, vec3(.80, .035, .03) * (nl * lit * .8 + .30), uCold * .95) + vec3(.72, .86, 1.) * uHot * .85;
+  vec3 white = pearl * MOON * (nl * lit * .74 + .25 * occ + shine * .06) * (.94 + .12 * tide);
+  white = mix(white, vec3(.80, .035, .03) * (nl * lit * .8 + .30), uCold * .95) + uHotC * uHot * .85;
   white *= mix(1., abs(uPick.x - float(f)) < .5 ? 1.08 : .66, uPick.y);
+  vec3 fire = fires(p, n, .30); white += pearl * fire * .75; c += fire * (.012 + .05 * veil);
   c = mix(c * (1. - .75 * seam), white * (1. - .35 * seam), ink);
   float up = smoothstep(-.1, .45, r.z);   // the boards under it show less than the lamp over it
   c += (gleam * mix(.20, mix(.34, 1.1, up), bent(m, f)) + shine * mix(.26, .45, up)) * fr * mix(.5, 1., occ) * (1. - .45 * ink);
@@ -250,8 +281,63 @@ void main() {
     if (edge > -uPx) c = mix(c, rim(q, max(edge, 0.)), smoothstep(-uPx, uPx, edge));
   }
   if (cover > 0.) { vec3 b = o + d * min(n, t); c = mix(c, resin(uC + uR * b * uA, b, face, v), cover); }
-  vec2 z = (css - uMid) / (uHalf + 40.); c *= 1. - .24 * dot(z, z);
+  vec2 z = (css - uMid) / (uHalf + 40.); c *= max(1. - (.24 + .34 * uDim) * dot(z, z), .05);
   O = vec4(film(c) + (hash(gl_FragCoord.xy) - .5) / 255., 1.);
+}</script>
+<script id="puppet-place" type="x-shader/x-vertex">#version 300 es
+uniform vec4 uRect, uWin, uTurn, uView; uniform vec3 uBig;   // its place in the atlas. Its left and top edge, pixels in 1 unit, mirror. The joint and the turn. The screen and its middle. Size, squeeze, and how the bottom of the box shrinks
+out vec2 vAt;
+void main() {
+  vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1); vAt = uRect.xy + c * uRect.zw;
+  vec2 q = vec2((uWin.x + c.x * uRect.z / uWin.z) * uWin.w * uBig.y, uWin.y - c.y * uRect.w / uWin.z) * uBig.x; q = vec2(q.x * uTurn.z - q.y * uTurn.w, q.x * uTurn.w + q.y * uTurn.z) + uTurn.xy;
+  vec2 s = uView.zw + vec2(q.x, -q.y) * uBig.z; gl_Position = vec4(s.x / uView.x * 2. - 1., 1. - s.y / uView.y * 2., 0., 1.);
+}</script>
+<script id="puppet" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+// 1 carved part of a figure, turned and put in its place: its slope and height, the shade in its hollows, and what it is made of
+uniform sampler2D uCutA, uCutB;
+uniform vec2 uAtlas; uniform vec4 uTurn, uHow;   // uHow: its size in units of the figure, how far it stands out, 1 or -1 for a mirror, how strong its light is
+in vec2 vAt;
+layout(location = 0) out vec4 A; layout(location = 1) out vec4 B;
+void main() {
+  vec2 at = vAt / uAtlas; vec3 a = texture(uCutA, at).rgb, b = texture(uCutB, at).rgb; float wide = length(vec2(dFdx(vAt.x), dFdy(vAt.x))), in_ = clamp((b.r - .5) * 24. / max(wide, .6) + .5, 0., 1.);
+  float z = a.z * uHow.x + uHow.y; in_ *= smoothstep(0., .02, z); if (in_ <= 0.) discard;   // what is still under the wood does not show
+  vec2 n = a.xy * 2. - 1.; n.x *= uHow.z; n = vec2(n.x * uTurn.z - n.y * uTurn.w, n.x * uTurn.w + n.y * uTurn.z);
+  A = vec4(n * .5 + .5, clamp(z, 0., 1.), in_); B = vec4(b.g, b.b > .83 ? mix(.34, 1., uHow.w) : b.b, 0., in_);
+}</script>
+<script id="sparks-place" type="x-shader/x-vertex">#version 300 es
+layout(location = 0) in vec4 aAt; layout(location = 1) in vec4 aCol; layout(location = 2) in vec4 aHow;
+uniform vec2 uScreen; out vec2 vAt; out vec4 vCol; flat out vec4 vHow;
+void main() { vAt = aAt.zw; vCol = aCol; vHow = aHow; gl_Position = vec4(aAt.x / uScreen.x * 2. - 1., 1. - aAt.y / uScreen.y * 2., 0., 1.); }</script>
+<script id="sparks" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+// light, fire, smoke, lightning and swords, over the picture of the box. The colors are those of the screen. Alpha 0 adds light
+uniform sampler2D uCutA, uCutB; uniform vec2 uAtlas; uniform float uNow;
+in vec2 vAt; in vec4 vCol; flat in vec4 vHow; out vec4 O;
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
+float fbm(vec2 p) { return noise(p) * .55 + noise(p * 2.1 + 7.3) * .29 + noise(p * 4.3 + 3.1) * .16; }
+void main() {
+  int kind = int(vHow.x + .5); vec2 q = vAt; float r = length(q), a = vCol.a; vec3 c = vCol.rgb;
+  if (kind == 0) { float i = exp(-r * r * 5.) * .75 + .25 * pow(max(1. - r, 0.), 2.); O = vec4(c * i * a * step(r, 1.), 0.); }                                       // a soft light
+  else if (kind == 1) { float i = exp(-q.y * q.y * 9.) * smoothstep(1., .55, abs(q.x)) * mix(.10, 1., q.x * .5 + .5); O = vec4((c * i + vec3(i * i * i * .6)) * a, 0.); }   // a spark with a tail
+  else if (kind == 2) { float w = vHow.y, d = (r - 1. + w * 2.) / w, i = exp(-d * d * 2.) + .35 * exp(-max(1. - w * 2. - r, 0.) * 7.) * step(r, 1. - w * 2.); O = vec4(c * i * a * smoothstep(1., .97, r), 0.); }   // a ring that spreads
+  else if (kind == 3) { float n = fbm(q * 1.5 + vHow.y * 17. + vec2(0., -vHow.z * .6)), i = smoothstep(1., .15, r + (n - .5) * 1.3) * a; O = vec4(c * i * (.55 + .75 * n), i); }   // smoke and dust
+  else if (kind == 4) {                                                                                                                                               // a tongue of fire: hot in the middle, and red at the end of its life
+    float n = fbm(q * 1.35 + vHow.y * 23. + vec2(0., vHow.z * 2.2)), d = r + (n - .45) * 1.25, i = smoothstep(1., .12, d), heat = clamp(i * 1.22 - vHow.z * .95, 0., 1.) * min(.55 + vHow.z * 4., 1.);
+    vec3 f = mix(vec3(.55, .06, .01), vec3(1., .36, .04), smoothstep(0., .35, heat)); f = mix(f, vec3(1., .78, .28), smoothstep(.3, .7, heat)); f = mix(f, vec3(1., .97, .82), smoothstep(.76, 1.05, heat)); O = vec4(f * c * i * a, i * a * .62);
+  }
+  else if (kind == 5) { float v = q.y * q.y, i = exp(-v * 90.) * 1.3 + exp(-v * 14.) * .55 + exp(-v * 3.) * .16 * (1. - abs(q.y)); O = vec4((c * i + vec3(exp(-v * 130.))) * a, 0.); }          // lightning
+  else if (kind == 6) { float n = .62 + .38 * noise(vec2(q.x * 7. + vHow.y, uNow * .8)) * noise(vec2(q.x * 19. - vHow.y, 3. - uNow * .5)) * 2., i = pow(max(1. - abs(q.x), 0.), 1.6) * n * smoothstep(1., .72, abs(q.y)); O = vec4(c * i * a, 0.); }   // a shaft of light
+  else if (kind == 7) { float y = q.y, f = pow(max(1. - q.x, 0.), 1.8), e = (y - .965) / .03; O = vec4((c * y * y * .42 + (c + .5) * exp(-e * e) * 1.25 * smoothstep(1., .985, y)) * f * a, 0.); }   // the trail of a blade, from its middle to its point: x is its age
+  else if (kind == 8 || kind == 9) {                                                                                                                                  // a sword, or its shadow
+    vec2 at = vAt / uAtlas; vec3 A = texture(uCutA, at).rgb, B = texture(uCutB, at).rgb; float wide = length(vec2(dFdx(vAt.y), dFdy(vAt.y))), in_;
+    if (kind == 9) { in_ = smoothstep(-5., 6., (B.r - .5) * 24.); O = vec4(0., 0., 0., in_ * a); return; }
+    in_ = clamp((B.r - .5) * 24. / max(wide, .6) + .5, 0., 1.); vec2 xy = A.xy * 2. - 1.; float nz = sqrt(max(1. - dot(xy, xy), 0.)), d = dot(vec3(xy, nz), vHow.yzw); bool metal = B.b > .5 && B.b < .83;
+    float up = clamp(d, 0., 1.); vec3 s = metal ? vec3(.27, .28, .31) + vec3(.47, .47, .48) * up + vec3(1., .97, .9) * pow(up, 9.) * .55 : B.b > .83 ? vec3(.8, .95, 1.) : vec3(.20, .11, .06) * (.4 + up); O = vec4((s * (.35 + .65 * B.g) + c) * in_ * a, in_ * a);
+  }
+  else if (kind == 10) { vec2 k = abs(q); float i = max(1. - k.x, 0.) * exp(-k.y * 26.) + max(1. - k.y, 0.) * exp(-k.x * 26.) + exp(-r * r * 22.); O = vec4(c * i * i * a, 0.); }          // a glint
+  else { float s = abs(vHow.z), i = smoothstep(1., .92, r), e = smoothstep(.70, .80, r); vec3 g = mix(vec3(.96, .70, .22), vec3(.58, .34, .06), e * .8) * (.45 + .75 * s + .5 * pow(max(dot(normalize(vec3(q, .9)), normalize(vec3(-.5, .6, .7))), 0.), 12.)); O = vec4(g * i * a, i * a); }   // a coin
 }</script>
 <script>
 {
@@ -344,10 +430,10 @@ const $ = id => document.getElementById(id), canvas = $('box'), plate = $('plate
 const say = (text, big) => { plate.className = big ? 'sum' : ''; const s = document.createElement('span'), [n, word] = [].concat(text); s.textContent = n; if (word) { const w = document.createElement('small'); w.textContent = word; s.append(w); } plate.replaceChildren(s); };
 const vec = list => list.map(v => 'vec3(' + v.map(x => x.toFixed(7)).join() + ')').join();
 let at = {}, ready = false, main = null, oak = null, grain = '';
-function program(name) {
+function program(name, place) {
   const shader = (kind, text) => { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); return s; }, p = gl.createProgram(), where = {};
   const words = $(name).textContent.trim().replace('@N@', vec(NORMALS.slice(0, 10))).replace('@X@', vec(RIGHT)).replace('@Y@', vec(UP));
-  gl.attachShader(p, shader(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;gl_Position=vec4(p,0,1);}')); const f = shader(gl.FRAGMENT_SHADER, words); gl.attachShader(p, f); gl.linkProgram(p);
+  gl.attachShader(p, shader(gl.VERTEX_SHADER, place ? $(place).textContent.trim() : '#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;gl_Position=vec4(p,0,1);}')); const f = shader(gl.FRAGMENT_SHADER, words); gl.attachShader(p, f); gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(f) || gl.getProgramInfoLog(p));
   for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const u = gl.getActiveUniform(p, i).name; where[u] = gl.getUniformLocation(p, u); }
   return { p, where };
@@ -358,18 +444,18 @@ function build() {
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, data); soft(gl.LINEAR);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, oak.picture); soft(gl.LINEAR_MIPMAP_LINEAR);
   gl.useProgram(main.p); gl.uniform1i(main.where.uNum, 0); gl.uniform1i(main.where.uOak, 1);
-  ready = true;
+  ready = true; buildEpic();
 }
 function place(w, h) { gl.viewport(0, 0, w, h); gl.uniform2f(at.uSize, w, h); gl.uniform2f(at.uMid, ...mid); gl.uniform2f(at.uHalf, ...half); gl.uniform1f(at.uPx, innerWidth / w); gl.uniform1f(at.uDist, dist); gl.uniform1f(at.uDeep, deep); gl.uniform1f(at.uA, die.r); }
 function saw() {   // the wood does not move: its boards are drawn once for each size of the screen
   const k = Math.min(devicePixelRatio || 1, 3, gl.getParameter(gl.MAX_TEXTURE_SIZE) / Math.max(innerWidth, innerHeight)), w = Math.floor(innerWidth * k), h = Math.floor(innerHeight * k), size = [w, h, ...mid, ...half].join();
-  if (size === grain) return; grain = size;
+  if (size === grain) return; grain = size; gl.activeTexture(gl.TEXTURE1);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
   gl.bindFramebuffer(gl.FRAMEBUFFER, oak.frame); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, oak.picture, 0);
   gl.useProgram(oak.p); at = oak.where; place(w, h); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.generateMipmap(gl.TEXTURE_2D);
 }
 const die = { r: 75, p: [0, 0, 60], v: [0, 0, 0], w: [0, 0, 0], q: [0, 0, 0, 1], still: 0 };
-let half = [100, 100], mid = [100, 100], deep = 170, dist = 1100, hot = 0, cold = 0, pick = 0, won = 20, fine = 1;
+let half = [100, 100], mid = [100, 100], deep = 170, dist = 1100, hot = 0, cold = 0, pick = 0, won = 20, fine = [1, 1];   // fine: how sharp the picture is while something moves, and during a scene
 function fit() {   // the opening of the box is the screen without its rim
   const top = $('top').offsetHeight, low = $('front').offsetHeight, w = innerWidth, h = innerHeight, old = [...half], r = die.r;
   half = [Math.max(w - 30, 80) / 2, Math.max(h - top - low, 80) / 2]; mid = [w / 2, top + half[1]];
@@ -380,11 +466,13 @@ function fit() {   // the opening of the box is the screen without its rim
 }
 function draw(sharp) {
   if (!ready || gl.isContextLost()) return;
-  const dpr = devicePixelRatio || 1, k = sharp ? Math.min(dpr, 3) : Math.min(dpr, 2) * fine, w = Math.round(innerWidth * k), h = Math.round(innerHeight * k);
+  const dpr = devicePixelRatio || 1, k = sharp ? Math.min(dpr, 3) : Math.min(dpr, 2) * fine[+epic.on], w = Math.round(innerWidth * k), h = Math.round(innerHeight * k);
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-  saw(); gl.useProgram(main.p); at = main.where; place(w, h);
+  saw(); if (fx?.full && !fx.warm && !epic.on) { fx.warm = true; epic.parts = [['gob_leg', 0, 0, 0, 1, 1, -9, 1]]; figures(64, 64); epic.parts = []; epic.quads = [Array(24).fill(0)]; lights(); epic.quads = []; }   // the card makes ready for a scene now, so that the first 20 does not stumble
+  if (epic.on && epic.parts.length) figures(w, h);
+  gl.useProgram(main.p); at = main.where; place(w, h); tellMain();
   gl.uniform1f(at.uHot, hot); gl.uniform1f(at.uCold, cold); gl.uniform2f(at.uPick, won - 1, pick); gl.uniform3f(at.uC, ...die.p); gl.uniformMatrix3fv(at.uR, false, turned(die.q)); gl.uniform3f(at.uLamp, -0.75 * half[0] - 80, 0.55 * half[1] + 60, deep + 1.15 * Math.max(...half) + 330);
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.drawArrays(gl.TRIANGLES, 0, 3); if (epic.on) lights();
 }
 
 // THE GAME
@@ -406,7 +494,7 @@ function flat() {   // how far the die still has to turn, so that its lower face
 function tell(n, isNew) {
   shown = won = n; say([n, n === 20 ? 'Critico' : n === 1 ? 'Fallimento' : ''], true);
   if (isNew) lately = [n, ...lately].slice(0, 4);
-  tellPast();
+  tellPast(); if (isNew && n === 20) epicStart();
 }
 let thrown = false, acc = 0, last = 0, raf = 0, slow = 0, fast = 0;
 const goal = z => [(hand.x - mid[0]), (mid[1] - hand.y)].map((x, i) => { const m = Math.max(half[i] - die.r * 1.02, 0); return Math.min(Math.max(x * (deep + dist - z) / dist, -m), m); });
@@ -422,13 +510,14 @@ function simulate(dt) {
     else if (mode === 'fly') { move(die, h, half[0], half[1], knock); if (die.still > 0.12) flat(); }
     else if (mode === 'flat') { const s = Math.min(h, turn.left); die.q = spin(die.q, turn.w.map(x => x / 0.12), s); die.p[2] += (die.r * H - die.p[2]) * 0.06; turn.left -= s; if (turn.left <= 1e-6) { die.p[2] = die.r * H; die.v = [0, 0, 0]; die.w = [0, 0, 0]; mode = 'rest'; tell(turn.n, thrown); pick ||= 0.001; } }
   }
-  const k = 1 - Math.exp(-dt * 4.5), light = mode === 'rest' ? shown : 0, lit = +(light > 0); pick += (lit - pick) * k; if (Math.abs(lit - pick) < 0.004) pick = lit; hot += ((light === 20) - hot) * k; cold += ((light === 1) - cold) * k;
+  if (epic.on) epicStep(dt);
+  const k = 1 - Math.exp(-dt * 4.5), light = mode === 'rest' || mode === 'epic' ? shown : 0, lit = +(light > 0); pick += (lit - pick) * k; if (Math.abs(lit - pick) < 0.004) pick = lit; hot += ((light === 20) - hot) * k; cold += ((light === 1) - cold) * k;
   if (Math.abs((light === 20) - hot) < 0.004) hot = +(light === 20); if (Math.abs((light === 1) - cold) < 0.004) cold = +(light === 1);
 }
-const busy = () => mode !== 'rest' || hot % 1 || cold % 1 || pick % 1;
+const busy = () => mode !== 'rest' || epic.on || hot % 1 || cold % 1 || pick % 1;
 function frame(now) {
   raf = 0; const dt = Math.min((now - last) / 1000, 0.05); last = now;
-  if (busy()) { if (dt > 0.026) slow++; else fast++; if (slow > 8 && slow > fast) { fine = Math.max(fine * 0.82, 0.5); slow = fast = 0; } else if (fast > 90) slow = fast = 0; }   // a slow phone gets a coarser picture while the die moves
+  if (busy()) { if (dt > 0.026) slow++; else fast++; if (slow > 8 && slow > fast) { fine[+epic.on] = Math.max(fine[+epic.on] * 0.82, 0.5); slow = fast = 0; } else if (fast > 90) slow = fast = 0; }   // a slow phone gets a coarser picture while the die moves
   simulate(dt); const more = busy(); draw(!more); if (more) raf = requestAnimationFrame(frame);
 }
 function wake() { if (raf) return; last = performance.now(); raf = requestAnimationFrame(frame); }
@@ -443,7 +532,7 @@ canvas.addEventListener('pointerdown', e => {
 });
 canvas.addEventListener('pointermove', e => {
   if (e.pointerId !== hand.id) return; const all = e.getCoalescedEvents?.() ?? []; for (const p of all.length ? all : [e]) hand.trail.push([p.clientX, p.clientY, p.timeStamp]); hand.x = e.clientX; hand.y = e.clientY; if (hand.trail.length > 60) hand.trail.splice(0, hand.trail.length - 60);
-  if (mode !== 'hand' && Math.hypot(hand.x - hand.from[0], hand.y - hand.from[1]) > 8) { mode = 'hand'; canvas.className = 'held'; plate.classList.add('off'); clearTimeout(hint); wake(); }
+  if (mode !== 'hand' && Math.hypot(hand.x - hand.from[0], hand.y - hand.from[1]) > 8) { if (epic.on) epic.leaving = true; mode = 'hand'; canvas.className = 'held'; plate.classList.add('off'); clearTimeout(hint); wake(); }
 });
 function letGo(e) {
   if (e.pointerId !== hand.id) return; hand.id = null; canvas.className = ''; unlock();
@@ -471,6 +560,259 @@ function strike(audio, now, strength, onWall) {
 const sound = $('sound'), tellSound = () => sound.setAttribute('aria-pressed', loud);
 sound.addEventListener('click', () => { loud = !loud; keep.set('sound', loud); tellSound(); if (loud) unlock(); }); tellSound();
 
+// THE SOUNDS OF A 20, made here out of tones and noise. All go through 1 limiter, and a little of each comes back from the room
+let hall = null, rush = null;
+function stage(a) {
+  if (hall?.context === a) return hall; const limit = a.createDynamicsCompressor(), end = a.createGain(), room = a.createConvolver(), wet = a.createGain(), n = Math.floor(a.sampleRate * 1.6), b = a.createBuffer(2, n, a.sampleRate);
+  limit.threshold.value = -12; limit.knee.value = 6; limit.ratio.value = 14; limit.attack.value = 0.002; limit.release.value = 0.16; end.gain.value = 0.80; limit.connect(end); end.connect(a.destination);
+  for (const c of [0, 1]) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.4; } room.buffer = b; wet.gain.value = 0.55; room.connect(wet); wet.connect(limit);
+  rush = a.createBuffer(1, a.sampleRate * 2, a.sampleRate); const d = rush.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  hall = a.createGain(); hall.connect(limit); hall.connect(room); return hall;
+}
+const chain = (...nodes) => nodes.reduce((x, y) => { x.connect(y); return y; });
+const swell = (a, t, points) => { const g = a.createGain(); let was = 0.0001; g.gain.setValueAtTime(was, t); for (let [at, v] of points) { v = Math.max(v, 0.0001); if (v > was) g.gain.linearRampToValueAtTime(v, t + at); else g.gain.exponentialRampToValueAtTime(v, t + at); was = v; } return g; };   // how loud, over time
+const glide = (p, t, points) => points.forEach(([at, f], i) => i ? p.exponentialRampToValueAtTime(f, t + at) : p.setValueAtTime(f, t + at));
+const tune = (a, type, t, len, points, cents = 0) => { const o = a.createOscillator(); o.type = type; o.detune.value = cents; glide(o.frequency, t, points); o.start(t); o.stop(t + len); return o; };
+const wind = (a, t, len, rate = 1) => { const s = a.createBufferSource(); s.buffer = rush; s.loop = true; s.playbackRate.value = rate; s.start(t, Math.random() * 1.8); s.stop(t + len); return s; };
+const sieve = (a, type, t, points, q = 0.8) => { const f = a.createBiquadFilter(); f.type = type; f.Q.value = q; glide(f.frequency, t, points); return f; }, level = (a, v) => { const g = a.createGain(); g.gain.value = v; return g; };
+const NOISES = {
+  boom(a, t, out, v = 1) {   // thunder: a crack, and a long roll
+    const roll = [[0.005, 1.3 * v]]; for (let i = 1; i < 10; i++) roll.push([i * 0.17 - 0.07, 1.1 * v * 0.76 ** i * rand(0.3, 0.6)], [i * 0.17 + rand(0, 0.04), 1.5 * v * 0.77 ** i * rand(0.7, 1.15)]); roll.push([2.1, 0]);
+    chain(wind(a, t, 0.16), sieve(a, 'highpass', t, [[0, 1500]]), swell(a, t, [[0.002, 0.50 * v], [0.03, 0.22 * v], [0.15, 0]]), out); chain(wind(a, t, 2.15, 0.6), sieve(a, 'lowpass', t, [[0, 2400], [0.22, 620], [2.1, 210]], 0.7), swell(a, t, roll), out); chain(tune(a, 'sine', t, 0.8, [[0, 130], [0.6, 36]]), swell(a, t, [[0.004, 0.75 * v], [0.75, 0]]), out); },
+  clang(a, t, out, v = 0.6, i = 0) {   // a sword that sticks in the wood: each rings higher than the one before
+    const f = 587.3 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 28][i % 12] / 12), shake = level(a, 0.7), deep = level(a, 0.3); chain(tune(a, 'sine', t, 1.2, [[0, 27]]), deep, shake.gain); shake.connect(out);
+    for (const [k, g, len] of [[1, 0.34, 1.1], [2.76, 0.22, 0.6], [5.40, 0.13, 0.32], [8.93, 0.06, 0.16]]) if (f * k < 15000) chain(tune(a, 'sine', t, len, [[0, f * k]]), swell(a, t, [[0.002, g * v], [len, 0]]), shake);
+    chain(wind(a, t, 0.1), sieve(a, 'lowpass', t, [[0, 2600], [0.09, 500]]), swell(a, t, [[0.002, 0.9 * v], [0.09, 0]]), out); chain(tune(a, 'triangle', t, 0.16, [[0, 290], [0.05, 205]]), swell(a, t, [[0.002, 0.8 * v], [0.15, 0]]), out); },
+  choir(a, t, out) {   // a chord in D, sung
+    const len = 2.6, sum = level(a, 1); for (const f of [146.8, 220, 293.7, 370, 440, 587.3]) for (const c of [-10, 8]) chain(tune(a, 'sawtooth', t, len, [[0, f]], c + rand(-3, 3)), level(a, 0.10), sum);
+    for (const [f, q, g] of [[640, 3.5, 1.5], [1080, 5, 1.1], [2750, 7, 0.45]]) chain(sum, sieve(a, 'bandpass', t, [[0, f * 0.85], [0.5, f]], q), swell(a, t, [[0.32, g], [1.3, g * 0.75], [len, 0]]), out); },
+  roar(a, t, out, v = 1, f = 60) {   // a throat as wide as a barrel: 3 rough voices and breath, through a mouth that opens and shuts
+    const len = 1.3, bend = a.createWaveShaper(), shake = level(a, 0.62), deep = level(a, 0.42), sum = level(a, 1); bend.curve = Float32Array.from({ length: 513 }, (_, i) => Math.tanh((i / 256 - 1) * 2.6)); chain(tune(a, 'sawtooth', t, len, [[0, 34], [len, 21]]), deep, shake.gain);
+    for (const [k, c, g] of [[1, 0, 0.55], [1.51, 8, 0.42], [2.03, -9, 0.34]]) { const o = tune(a, 'sawtooth', t, len, [[0, f * k * 1.3], [0.22, f * k * 2], [0.7, f * k * 1.7], [len, f * k]], c); chain(wind(a, t, len, 0.0035), level(a, f * k * 0.15), o.frequency); chain(o, level(a, g), sum); }
+    chain(wind(a, t, len, 0.8), level(a, 0.24), sum); for (const [p, q, g] of [[[[0, 260], [0.25, 620], [0.8, 520], [len, 230]], 1.6, 1.5], [[[0, 800], [0.25, 1500], [0.8, 1250], [len, 600]], 2.2, 0.9], [[[0, 2400], [len, 1900]], 1.5, 0.25]]) chain(sum, sieve(a, 'bandpass', t, p, q), level(a, g), bend); chain(bend, shake, swell(a, t, [[0.09, 0.85 * v], [0.75, 0.70 * v], [len, 0]]), out); },
+  crash(a, t, out, v = 1) {   // an axe in oak: the blow, the boards that split, and chips that fall
+    chain(tune(a, 'sine', t, 0.6, [[0, 150], [0.5, 40]]), swell(a, t, [[0.003, 0.95 * v], [0.55, 0]]), out); chain(wind(a, t, 0.5, 0.8), sieve(a, 'lowpass', t, [[0, 3600], [0.12, 900], [0.48, 260]]), swell(a, t, [[0.002, 1.1 * v], [0.48, 0]]), out);
+    for (const [f, g, len] of [[205, 0.5, 0.26], [338, 0.4, 0.2], [512, 0.3, 0.14]]) chain(tune(a, 'triangle', t, len, [[0, f * 1.12], [len, f]]), swell(a, t, [[0.002, g * v], [len, 0]]), out);
+    for (let i = 0; i < 9; i++) { const at = t + 0.03 + i * 0.042 + rand(0, 0.03), len = rand(0.02, 0.05); chain(wind(a, at, len + 0.01), sieve(a, 'bandpass', at, [[0, rand(900, 2800)]], 2.5), swell(a, at, [[0.001, 1.5 * v * 0.84 ** i], [len, 0]]), out); } for (let i = 0; i < 12; i++) { const at = t + 0.3 + rand(0, 0.9), f = rand(700, 1700); chain(tune(a, 'triangle', at, 0.04, [[0, f]]), swell(a, at, [[0.001, rand(0.03, 0.10) * v], [0.035, 0]]), out); } },
+  horn(a, t, out) {   // 2 notes of a war horn
+    for (const [at, f, len] of [[0, 146.8, 0.5], [0.40, 220, 1.35]]) for (const [k, c, g] of [[1, -6, 0.26], [1, 7, 0.26], [2, 2, 0.14], [0.5, 0, 0.18]]) chain(tune(a, 'sawtooth', t + at, len, [[0, f * k * 0.95], [0.08, f * k]], c), sieve(a, 'lowpass', t + at, [[0, 300], [0.18, 1900], [len, 520]], 1.4), swell(a, t + at, [[0.06, g], [len * 0.65, g * 0.8], [len, 0]]), out); },
+  slash(a, t, out) {   // a blade through the air
+    chain(wind(a, t, 0.46), sieve(a, 'bandpass', t, [[0, 500], [0.17, 4400], [0.45, 800]], 1.3), swell(a, t, [[0.15, 1.3], [0.45, 0]]), out); for (const [f, g] of [[2350, 0.10], [3720, 0.08], [5480, 0.05]]) chain(tune(a, 'sine', t + 0.06, 0.9, [[0, f * 0.97], [0.1, f]]), swell(a, t + 0.06, [[0.02, g], [0.85, 0]]), out); },
+  magic(a, t, out) {   // bells that climb over a low hum
+    [0, 3, 7, 10, 12, 15, 19, 22, 24, 27, 31, 34].forEach((n, i) => { const at = t + 0.15 + i * 0.20 + rand(0, 0.03), f = 293.7 * 2 ** (n / 12), o = tune(a, 'sine', at, 1.1, [[0, f]]); chain(tune(a, 'sine', at, 1.1, [[0, f * 3.01]]), swell(a, at, [[0.003, f * 1.5], [0.7, 0.01]]), o.frequency); chain(o, swell(a, at, [[0.006, 0.17], [1.05, 0]]), out); });
+    for (const [f, c] of [[73.4, -8], [110, 6], [146.8, 0]]) chain(tune(a, 'sawtooth', t, 3.2, [[0, f]], c), sieve(a, 'bandpass', t, [[0, 220], [2.6, 1700], [3.2, 600]], 3), swell(a, t, [[1.2, 0.18], [2.6, 0.42], [3.2, 0]]), out); },
+  cackle(a, t, out, v = 1, p = 1) {   // a goblin laughs
+    for (let i = 0; i < 5; i++) { const at = t + i * 0.108 + rand(0, 0.014), f = 370 * p * (1.28 - i * 0.075) * rand(0.95, 1.05), o = tune(a, 'sawtooth', at, 0.1, [[0, f * 1.2], [0.095, f * 0.78]]), sum = level(a, 1); o.connect(sum); chain(wind(a, at, 0.1), level(a, 0.30), sum); for (const [F, q, g] of [[880, 4, 1.1], [2050, 5, 0.8], [3300, 6, 0.3]]) chain(sum, sieve(a, 'bandpass', at, [[0, F * p * 0.85], [0.04, F * p * 1.1], [0.1, F * p * 0.8]], q), swell(a, at, [[0.012, g * 0.62 * v], [0.055, g * 0.42 * v], [0.098, 0]]), out); } },
+  drum(a, t, out, v = 1) { for (const [f, g, len] of [[170, 0.9, 0.42], [272, 0.4, 0.2], [404, 0.18, 0.1]]) chain(tune(a, 'sine', t, len, [[0, f], [0.1, f * 0.56]]), swell(a, t, [[0.003, g * v], [len, 0]]), out); chain(wind(a, t, 0.05), sieve(a, 'lowpass', t, [[0, 2000]]), swell(a, t, [[0.001, 0.55 * v], [0.045, 0]]), out); },
+  coins(a, t, out) { for (let i = 0; i < 34; i++) { const at = t + 0.02 + (i / 34) ** 1.7 * 2 + rand(0, 0.03), f = rand(2300, 4300), g = rand(0.05, 0.14) * (1 - i / 44); for (const [k, h, len] of [[1, 1, 0.16], [1.83, 0.7, 0.11], [2.9, 0.4, 0.06]]) chain(tune(a, 'sine', at, len, [[0, f * k]]), swell(a, at, [[0.0015, g * h], [len, 0]]), out); } },
+  fire(a, t, out, s = 1.75) {   // breath that burns, and crackles
+    const end = s + 0.8, flap = [[0.10, 1.05]]; for (let at = 0.18; at < s; at += 0.075) flap.push([at, rand(0.7, 1.15)]); flap.push([end, 0]); chain(wind(a, t, end, 0.75), sieve(a, 'bandpass', t, [[0, 260], [0.14, 1050], [s, 700], [end, 220]], 0.45), swell(a, t, flap), out); chain(wind(a, t, end, 0.35), sieve(a, 'lowpass', t, [[0, 420], [end, 160]]), swell(a, t, [[0.15, 1.3], [s, 1.1], [end, 0]]), out);
+    for (let i = 0; i < 34; i++) { const at = t + rand(0.1, end + 0.5), len = rand(0.006, 0.02); chain(wind(a, at, len + 0.01), sieve(a, 'bandpass', at, [[0, rand(1600, 5200)]], 2), swell(a, at, [[0.001, rand(0.2, 0.9)], [len, 0]]), out); } } };
+const play = name => (...how) => { if (audio && loud && audio.state === 'running') NOISES[name](audio, audio.currentTime + 0.005, stage(audio), ...how); };
+const boom = play('boom'), clang = play('clang'), choir = play('choir'), roarSound = play('roar'), crash = play('crash'), horn = play('horn'), slashSound = play('slash'), magicSound = play('magic'), cackle = play('cackle'), drum = play('drum'), coins = play('coins'), fireSound = play('fire');
+
+// WHAT HAPPENS ON A 20. Each time another scene, and none comes again before all have been seen. The figures are carved in the oak of the box, in parts that turn about their joints
+const ATLAS = {"size":[2048,2224],"parts":{"gob_head":[220,1871,502,242,-1.255,0.955,200.0],"gob_torso":[964,1570,198,314,-0.495,1.055,200.0],"gob_up":[1756,1895,82,158,-0.205,0.195,200.0],"gob_low":[1664,1895,90,166,-0.225,0.155,200.0],"gob_dagger":[724,1878,98,242,-0.215,0.915,200.0],"gob_leg":[1300,1895,124,222,-0.205,0.195,200.0],"orc_head":[1524,1163,447,406,-1.115,1.695,200.0],"orc_jaw":[1424,1895,238,190,-0.595,0.615,200.0],"orc_torso":[1116,0,598,662,-1.495,2.475,200.0],"orc_up":[756,1528,206,350,-0.515,0.495,200.0],"orc_plate":[124,754,255,430,-0.635,0.895,200.0],"orc_low":[220,1537,174,334,-0.435,0.275,200.0],"orc_axe":[716,0,398,675,-0.995,2.175,200.0],"kni_head":[1100,1176,274,394,-0.655,1.715,200.0],"kni_torso":[1116,662,406,514,-1.015,2.015,200.0],"kni_cape":[380,1130,373,407,-1.33,0.19,140.0],"kni_up":[0,1542,190,318,-0.475,0.455,200.0],"kni_low":[1164,1570,126,286,-0.315,0.255,200.0],"kni_sword":[500,0,214,694,-0.535,2.935,200.0],"kni_shield":[756,1130,342,398,-0.855,0.935,200.0],"mag_head":[124,0,374,754,-0.935,1.955,200.0],"mag_robe":[1524,662,398,501,-1.2438,0.2837,160.0],"mag_up":[1164,1856,135,270,-0.335,0.315,200.0],"mag_fist":[0,1860,218,302,-0.595,0.295,200.0],"mag_open":[0,1184,218,358,-0.595,0.295,200.0],"mag_staff":[0,0,123,814,-0.275,2.135,200.0],"dra_head":[1376,1569,622,326,-1.655,1.095,200.0],"dra_jaw":[1664,2061,338,158,-1.395,0.295,200.0],"dra_neck":[824,1884,274,241,-0.5989,0.6589,180.0],"dra_wing":[500,694,431,436,-0.2765,2.7965,124.0],"dra_claw":[396,1537,264,325,-0.8237,1.0037,160.0]}}, clamp = (x, a = 0, b = 1) => Math.min(Math.max(x, a), b), mix = (a, b, t) => a + (b - a) * t, ease = (a, b, t) => { const x = clamp((t - a) / (b - a)); return x * x * (3 - 2 * x); }, strike2 = (a, b, t) => clamp((t - a) / (b - a)) ** 2.6, rand = (a, b) => a + Math.random() * (b - a), RAD = Math.PI / 180, wave = (t, f, p = 0) => Math.sin(t * f * 2 * Math.PI + p);
+const epic = { on: false, t: 0, end: 0, out: 1, scene: null, s: {}, parts: [], quads: [], dust: [], lit: [], dim: 0, rise: 0, unit: 80, line: 0, eyes: [1, 1, 1], look: 1, mark: null, shake: 0, hot: [0.86, 0.93, 1], p0: [0, 0, 0], q0: [0, 0, 0, 1], x: 0, y: 0 };
+let fx = null, cuts = null;   // what the graphics card needs for it, and the 2 pictures of the carved parts
+
+// ---- how it is drawn ----
+function buildEpic() {
+  const tex = (slot, low = gl.LINEAR) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + slot); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, low], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
+  fx = { puppet: program('puppet', 'puppet-place'), sparks: program('sparks', 'sparks-place'), a: tex(2), b: tex(3), mark: tex(4), cutA: tex(5), cutB: tex(6), frame: gl.createFramebuffer(), vao: gl.createVertexArray(), vbo: gl.createBuffer(), w: 0, h: 0, full: false };
+  gl.useProgram(main.p); gl.uniform1i(main.where.uFigA, 2); gl.uniform1i(main.where.uFigB, 3); gl.uniform1i(main.where.uMark, 4);
+  gl.useProgram(fx.puppet.p); gl.uniform1i(fx.puppet.where.uCutA, 5); gl.uniform1i(fx.puppet.where.uCutB, 6); gl.uniform2f(fx.puppet.where.uAtlas, ...ATLAS.size); gl.useProgram(fx.sparks.p); gl.uniform1i(fx.sparks.where.uCutA, 5); gl.uniform1i(fx.sparks.where.uCutB, 6); gl.uniform2f(fx.sparks.where.uAtlas, ...ATLAS.size);
+  gl.bindVertexArray(fx.vao); gl.bindBuffer(gl.ARRAY_BUFFER, fx.vbo); for (const i of [0, 1, 2]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 48, i * 16); } gl.bindVertexArray(null);
+  if (cuts) fill(); else if (!buildEpic.asked) { buildEpic.asked = true; Promise.all(['fx-a.jpg?v=6955051f', 'fx-b.jpg?v=6b3b214a'].map(src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; }))).then(list => { cuts = list; if (ready) { fill(); wake(); } }).catch(() => { buildEpic.asked = false; }); }
+}
+function fill() { gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); cuts.forEach((img, i) => { gl.activeTexture(gl.TEXTURE5 + i); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img); }); fx.full = true; gl.activeTexture(gl.TEXTURE1); }
+// 1 part with its joint at x, y on the bottom of the box, turned to the left by a
+function part(name, x, y, a, { k = 1, flip = 1, lift = 0, squeeze = 1 } = {}) { epic.parts.push([name, x, y, a, k * epic.unit, flip, lift, squeeze]); }
+function figures(w, h) {
+  const { puppet, frame } = fx, u = puppet.where;
+  if (fx.w !== w || fx.h !== h) { fx.w = w; fx.h = h; [fx.a, fx.b].forEach((t, i) => { gl.activeTexture(gl.TEXTURE2 + i); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindFramebuffer(gl.FRAMEBUFFER, frame); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0); }); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, frame); gl.viewport(0, 0, w, h); gl.clearBufferfv(gl.COLOR, 0, [0.5, 0.5, 0, 0]); gl.clearBufferfv(gl.COLOR, 1, [1, 0, 0, 0]);
+  gl.useProgram(puppet.p); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform4f(u.uView, innerWidth, innerHeight, ...mid);
+  for (const [name, x, y, a, k, flip, lift, squeeze] of epic.parts) { const [X, Y, W, Hh, left, top, px] = ATLAS.parts[name]; gl.uniform4f(u.uRect, X, Y, W, Hh); gl.uniform4f(u.uWin, left, top, px, flip); gl.uniform4f(u.uTurn, x, y, Math.cos(a), Math.sin(a)); gl.uniform3f(u.uBig, k, squeeze, dist / (dist + deep)); gl.uniform4f(u.uHow, k / epic.unit, lift + (epic.rise * epic.out - 1) * 1.3, flip, epic.look); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+  gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+function tellMain() {   // the same light in the box as in the scene
+  const e = epic, o = e.on ? e.out : 0, tall = 1.1 * e.unit, m = e.mark;
+  gl.uniform3f(at.uFig, e.on && e.parts.length ? tall : 0, 0, e.line * o); gl.uniform3f(at.uEyes, ...e.eyes); gl.uniform3f(at.uHotC, ...e.hot); gl.uniform1f(at.uDim, e.dim * o);
+  gl.uniform4f(at.uMarkAt, ...(e.on && m ? [m.x, m.y, m.r, m.t] : [0, 0, 0, 0])); gl.uniform4f(at.uMarkHow, ...(m ? [m.a, m.b, m.burn * o * m.fade, m.cool] : [0, 0, 0, 0])); gl.uniform3f(at.uMarkC, ...(m ? m.c.map(v => v * o * m.fade) : [0, 0, 0]));
+  const p = [], c = []; for (let i = 0; i < 3; i++) { const l = e.on && e.lit[i]; p.push(...(l ? [l[0], l[1], l[2], l[3]] : [0, 0, 0, 0])); c.push(...(l ? l[4].map(v => v * l[5] * o) : [0, 0, 0])); } gl.uniform4fv(at['uLit[0]'], p); gl.uniform3fv(at['uLitC[0]'], c);
+}
+let heap = new Float32Array(48 * 6 * 64);
+function lights() {
+  const n = epic.quads.length; if (!n) return; if (heap.length < n * 72) heap = new Float32Array(n * 108); let i = 0;
+  for (const q of epic.quads) for (const k of [0, 1, 2, 2, 1, 3]) { heap[i++] = q[k * 2]; heap[i++] = q[k * 2 + 1]; heap[i++] = q[8 + k * 2]; heap[i++] = q[9 + k * 2]; for (let j = 16; j < 24; j++) heap[i++] = q[j]; }
+  gl.useProgram(fx.sparks.p); gl.uniform2f(fx.sparks.where.uScreen, innerWidth, innerHeight); gl.uniform1f(fx.sparks.where.uNow, epic.t); gl.bindVertexArray(fx.vao); gl.bindBuffer(gl.ARRAY_BUFFER, fx.vbo); gl.bufferData(gl.ARRAY_BUFFER, heap.subarray(0, i), gl.DYNAMIC_DRAW);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLES, 0, n * 6); gl.disable(gl.BLEND); gl.bindVertexArray(null);
+}
+
+// ---- things that shine, in the box's own space: x to the right, y up the screen, z to the eye ----
+const eye = (x, y, z) => { const f = dist / Math.max(dist + deep - z, 60); return [mid[0] + x * f, mid[1] - y * f, f]; };
+function quad(X, Y, ux, uy, vx, vy, c, a, how, uv = [-1, -1, 1, -1, -1, 1, 1, 1]) { a *= epic.out; if (a < 0.003 || epic.quads.length > 1100) return; epic.quads.push([X - ux - vx, Y - uy - vy, X + ux - vx, Y + uy - vy, X - ux + vx, Y - uy + vy, X + ux + vx, Y + uy + vy, ...uv, c[0], c[1], c[2], a, ...how]); }
+function glow(x, y, z, r, c, a, kind = 0, p = 0, q = 0, turn = 0) { const [X, Y, f] = eye(x, y, z), s = r * f, C = Math.cos(turn) * s, S = Math.sin(turn) * s; quad(X, Y, C, -S, S, C, c, a, [kind, p, q, 0]); }
+function line(a, b, w, c, al, kind = 1, p = 0) { const A = eye(...a), B = eye(...b), dx = (B[0] - A[0]) / 2, dy = (B[1] - A[1]) / 2, l = Math.hypot(dx, dy) || 1, s = w * (A[2] + B[2]) / 2; quad((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, dx, dy, -dy / l * s, dx / l * s, c, al, [kind, p, 0, 0]); }
+function bolt(a, b, w, c, al, rough = 0.16, forks = 2) {   // lightning from a to b
+  const run = (p, q, rough, w, al, n) => { let l = [p, q]; const size = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]); for (let k = 0, d = size * rough; k < n; k++, d *= 0.52) l = l.flatMap((v, i) => i ? [[(v[0] + l[i - 1][0]) / 2 + rand(-d, d), (v[1] + l[i - 1][1]) / 2 + rand(-d, d), (v[2] + l[i - 1][2]) / 2], v] : [v]); for (let i = 1; i < l.length; i++) { const u = l[i - 1], v = l[i], dx = (v[0] - u[0]) * 0.12, dy = (v[1] - u[1]) * 0.12; line([u[0] - dx, u[1] - dy, u[2]], [v[0] + dx, v[1] + dy, v[2]], w, c, al, 5); } return l; };
+  const l = run(a, b, rough, w, al, 5); for (let k = 0; k < forks; k++) { const o = l[Math.floor(rand(0.2, 0.75) * l.length)], f = rand(0.25, 0.5); run(o, [o[0] + (b[0] - a[0]) * f + rand(-90, 90), o[1] + (b[1] - a[1]) * f + rand(-90, 90), o[2] * 0.6 + b[2] * 0.4], rough * 1.3, w * 0.5, al * 0.65, 4); } }
+const puff = p => { if (epic.dust.length < 900) epic.dust.push({ k: 0, x: 0, y: 0, z: 4, vx: 0, vy: 0, vz: 0, g: 0, d: 0, s: 6, s2: 6, c: [1, 1, 1], a: 1, t: 0, T: 1, seed: Math.random(), turn: Math.random() * 6.3, ...p }); };
+function sparks(x, y, z, n, c, v = 420, o = {}) { for (let i = 0; i < n; i++) { const a = rand(0, 6.283), u = v * rand(0.25, 1); puff({ k: 1, x, y, z, vx: Math.cos(a) * u, vy: Math.sin(a) * u, vz: v * rand(0.1, 0.9), g: 900, d: 1.2, s: rand(1.2, 2.6), c, a: 1, T: rand(0.35, 0.95), ...o }); } }
+function smoke(x, y, n, c, a, v = 60, size = 30, o = {}) { for (let i = 0; i < n; i++) { const t = rand(0, 6.283), u = v * rand(0.3, 1); puff({ k: 3, x: x + Math.cos(t) * size * 0.4, y: y + Math.sin(t) * size * 0.4, z: 8, vx: Math.cos(t) * u, vy: Math.sin(t) * u, vz: 20, d: 2.2, s: size * 0.5, s2: size * rand(1.4, 2.4), c, a, T: rand(0.8, 1.7), ...o }); } }
+function blow(dt) {   // all that flies moves on
+  const list = []; for (const p of epic.dust) { p.t += dt; if (p.t >= p.T) continue; const k = Math.exp(-p.d * dt); p.vx *= k; p.vy *= k; p.vz = p.vz * k - p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.z < 2) { p.z = 2; if (p.g) { p.vz *= -0.42; p.vx *= 0.7; p.vy *= 0.7; } }
+    list.push(p); const t = p.t / p.T, s = mix(p.s, p.s2, 1 - (1 - t) ** 2), a = p.a * (p.k === 3 || p.k === 4 ? Math.min(t * 7, 1) * (1 - t) ** (p.k === 4 ? 0.7 : 1.2) : (1 - t) ** 0.8);
+    if (p.k === 1) { const l = 0.030; line([p.x - p.vx * l, p.y - p.vy * l, p.z - p.vz * l], [p.x, p.y, p.z], p.s, p.c, a); } else if (p.k === 11) { const [X, Y, f] = eye(p.x, p.y, p.z), w = Math.cos(p.t * p.spin + p.seed * 9), C = Math.cos(p.turn), S = Math.sin(p.turn); quad(X, Y, C * s * f, -S * s * f, S * s * f * Math.max(Math.abs(w), 0.12), C * s * f * Math.max(Math.abs(w), 0.12), p.c, Math.min((1 - t) * 4, 1), [11, 0, w, 0]); if (w > 0.97) glow(p.x, p.y, p.z, s * 2.4, [1, 0.9, 0.6], 0.8, 10); } else glow(p.x, p.y, p.z, s, p.c, a, p.k, p.seed, t, p.turn); }
+  epic.dust = list;
+}
+
+// ---- marks on the wood: the red of each place is the time at which they reach it ----
+const slate = document.createElement('canvas'); slate.width = slate.height = 1024;
+function marks(x, y, r, draw, o) {
+  const g = slate.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 1024, 1024); g.translate(512, 512); g.lineCap = g.lineJoin = 'round'; draw(g, t => `rgb(${Math.round(clamp(t) * 255)},0,0)`);
+  gl.activeTexture(gl.TEXTURE4); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, slate); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.activeTexture(gl.TEXTURE1);
+  epic.mark = { x, y, r, t: 0, a: 0, b: 0, burn: 0, cool: 0, fade: 1, c: [1, 1, 1], ...o };
+}
+function tree(g, red, n, jag, wide) {   // branches of burnt wood, as high voltage draws them, or cracks
+  const grow = (x, y, a, w, t, left) => { while (left > 0 && w > 0.5) { const l = rand(9, 20), a2 = a + rand(-jag, jag), X = x + Math.cos(a2) * l, Y = y + Math.sin(a2) * l; t = Math.hypot(X, Y) / 500 * 0.9; g.strokeStyle = red(t); g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); if (Math.random() < 0.20) { const side = Math.random() < 0.5 ? -1 : 1; grow(X, Y, a2 + side * rand(0.35, 0.95), w * 0.62, t, left * rand(0.35, 0.7)); w *= 0.86; } x = X; y = Y; a = mix(a2, Math.atan2(y, x), 0.18); left -= l; w *= 0.985; } };
+  for (let i = 0; i < n; i++) { const a = (i + rand(-0.3, 0.3)) / n * 6.283; grow(Math.cos(a) * 20, Math.sin(a) * 20, a, wide * rand(0.7, 1.2), 0, rand(330, 500)); } }
+function cracks(g, red, n, wide) {   // the wood splits: straight cracks with sharp turns, wide at the blow
+  const run = (x, y, a, w, left, t) => { while (left > 0 && w > 0.8) { const l = Math.min(rand(34, 90), left), X = x + Math.cos(a) * l, Y = y + Math.sin(a) * l, T = t + l / 560, w2 = w * (1 - l / (left + 60) * 0.75), nx = -Math.sin(a), ny = Math.cos(a); for (let k = 0; k < 4; k++) { const u = k / 4, v = (k + 1.1) / 4, W = mix(w, w2, u), V = mix(w, w2, v); g.fillStyle = red(mix(t, T, u)); g.beginPath(); g.moveTo(mix(x, X, u) + nx * W / 2, mix(y, Y, u) + ny * W / 2); g.lineTo(mix(x, X, v) + nx * V / 2, mix(y, Y, v) + ny * V / 2); g.lineTo(mix(x, X, v) - nx * V / 2, mix(y, Y, v) - ny * V / 2); g.lineTo(mix(x, X, u) - nx * W / 2, mix(y, Y, u) - ny * W / 2); g.fill(); } if (Math.random() < 0.45) run(X, Y, a + (Math.random() < 0.5 ? -1 : 1) * rand(0.5, 1.1), w2 * 0.6, left * rand(0.25, 0.5), T); x = X; y = Y; t = T; w = w2; left -= l; a += rand(0.22, 0.62) * (Math.random() < 0.5 ? -1 : 1); } };
+  for (let i = 0; i < n; i++) run(0, 0, (i + rand(-0.28, 0.28)) / n * 6.283, wide * rand(0.6, 1.15), rand(260, 480), 0); }
+function scorch(g, red) {   // soot round the die, with tongues that point away from it
+  for (let i = 0; i < 70; i++) { const a = i / 70 * 6.283 + rand(-0.05, 0.05), l = rand(240, 470), w = rand(16, 42); g.globalAlpha = rand(0.25, 0.7); for (let k = 0; k < 6; k++) { const u = k / 6, R = mix(90, l, u), R2 = mix(90, l, u + 0.2), W = w * (1 - u) ** 0.8; g.fillStyle = red(R / 520); g.beginPath(); g.ellipse(Math.cos(a) * (R + R2) / 2, Math.sin(a) * (R + R2) / 2, (R2 - R) * 0.8, W / 2, a, 0, 6.3); g.fill(); } }
+  for (let i = 0; i < 620; i++) { const a = rand(0, 6.283), R = Math.sqrt(Math.random()) * 400, s = rand(3, 22) * (1.1 - R / 460); g.globalAlpha = rand(0.12, 0.6); g.fillStyle = red(R / 520 + rand(0, 0.1)); g.beginPath(); g.ellipse(Math.cos(a) * R, Math.sin(a) * R, s * 1.6, s, a, 0, 6.3); g.fill(); } g.globalAlpha = 1; }
+function circle(g, red) {   // a circle of runes round the die
+  const ring = (r, w, from = 0, to = 1) => { g.lineWidth = w; for (let i = 0; i < 120; i++) { const a = i / 120 * 6.283 - 1.57; g.strokeStyle = red(mix(from, to, i / 120)); g.beginPath(); g.arc(0, 0, r, a, a + 0.06); g.stroke(); } }, seg = (a, b, w, t0, t1) => { g.lineWidth = w; for (let i = 0; i < 12; i++) { g.strokeStyle = red(mix(t0, t1, i / 12)); g.beginPath(); g.moveTo(mix(a[0], b[0], i / 12), mix(a[1], b[1], i / 12)); g.lineTo(mix(a[0], b[0], (i + 1) / 12), mix(a[1], b[1], (i + 1) / 12)); g.stroke(); } };
+  ring(488, 7, 0, 0.5); ring(468, 2.5, 0.1, 0.6); ring(372, 4, 0.2, 0.7); ring(296, 5, 0.3, 0.8); ring(280, 2, 0.3, 0.8);
+  const p = (r, i, n, o = 0) => [Math.cos(i / n * 6.283 + o) * r, Math.sin(i / n * 6.283 + o) * r]; for (let i = 0; i < 6; i++) { seg(p(288, i, 6, 0.52), p(288, i + 2, 6, 0.52), 4, 0.45 + i * 0.05, 0.55 + i * 0.05); seg(p(288, i, 6, 0.52), p(288, i + 1, 6, 0.52), 3, 0.5, 0.8); const [x, y] = p(330, i, 6); g.lineWidth = 3; g.strokeStyle = red(0.5 + i * 0.06); g.beginPath(); g.arc(x, y, 24, 0, 6.3); g.stroke(); g.beginPath(); g.arc(x, y, 8, 0, 6.3); g.stroke(); }
+  for (let i = 0; i < 18; i++) { g.save(); g.rotate(i / 18 * 6.283); g.translate(0, -420); g.strokeStyle = red(0.25 + i / 18 * 0.6); g.lineWidth = 6.5; g.beginPath(); g.moveTo(0, -30); g.lineTo(0, 30); const n = 1 + Math.floor(Math.random() * 3); for (let k = 0; k <= n; k++) { const y = rand(-28, 8), s = Math.random() < 0.5 ? -1 : 1; g.moveTo(0, y); g.lineTo(s * 20, y + rand(8, 20)); if (Math.random() < 0.5) g.lineTo(0, y + rand(24, 34)); } g.stroke(); g.restore(); }
+}
+
+// ---- the figures. Angles are in degrees, an arm hangs down at 0 ----
+const limb = (o, a, l) => [o[0] + Math.sin(a * RAD) * l, o[1] - Math.cos(a * RAD) * l];
+const rig = (X, Y, k, lean, flip = 1) => (name, [x, y], a = 0, o = {}) => { const K = k * epic.unit, C = Math.cos(lean * RAD), S = Math.sin(lean * RAD); x *= flip; part(name, X + (x * C - y * S) * K, Y + (x * S + y * C) * K, (a * flip + lean) * RAD, { ...o, k: k * (o.k ?? 1), flip: flip * (o.flip ?? 1) }); };
+function goblin(X, Y, k, { lean = 0, flip = 1, head = 0, right = [-52, -150], left = [38, 118], blade = 24, legs = [4, -4], low = 0 }) {
+  const put = rig(X, Y, k, lean, flip), sR = [-0.30, 0.64 - low], sL = [0.30, 0.64 - low], eR = limb(sR, right[0], 0.44), hR = limb(eR, right[1], 0.48), eL = limb(sL, left[0], 0.44);
+  put('gob_leg', [-0.16, 0.03 - low], legs[0] - low * 60, { flip: -1 }); put('gob_leg', [0.16, 0.03 - low], legs[1] + low * 60); put('gob_up', sL, left[0]); put('gob_torso', [0, -low], 0, { lift: 0.05 }); put('gob_up', sR, right[0], { lift: 0.06 }); put('gob_low', eL, left[1], { lift: 0.10 }); put('gob_head', [0, 0.80 - low], head, { lift: 0.10 }); put('gob_dagger', hR, blade, { lift: 0.22 }); put('gob_low', eR, right[1], { lift: 0.20 }); }
+function orc(X, Y, k, { lean = 0, head = 0, jaw = 0, right = [-30, -10], left = [20, 5], axe = 60, up = 0 }) {
+  const put = rig(X, Y, k, lean), sR = [-1.14, 1.54 + up], sL = [1.14, 1.54 + up], eR = limb(sR, right[0], 0.95), hR = limb(eR, right[1], 1.06), eL = limb(sL, left[0], 0.95);
+  put('orc_torso', [0, 0]); put('orc_up', sL, left[0], { lift: 0.08, flip: -1 }); put('orc_low', eL, left[1], { lift: 0.14 }); put('orc_head', [0, 2.0 + up], head, { lift: 0.16 }); put('orc_jaw', [Math.sin(-head * RAD) * -0.1, 1.97 + up - 0.17 * jaw], head, { lift: 0.18 }); put('orc_plate', sR, right[0], { lift: 0.14 }); put('orc_axe', hR, axe, { lift: 0.34 }); put('orc_low', eR, right[1], { lift: 0.24 }); return hR; }
+function knight(X, Y, k, { lean = 0, head = 0, right = [-30, -10], left = [30, -58], sword = 0, shield = -8, cape = 0 }) {
+  const put = rig(X, Y, k, lean), sR = [-0.86, 1.44], sL = [0.86, 1.44], eR = limb(sR, right[0], 0.86), hR = limb(eR, right[1], 0.93), eL = limb(sL, left[0], 0.86), hL = limb(eL, left[1], 0.80);
+  put('kni_cape', [0, 1.74], cape, { lift: 0.07 }); put('kni_torso', [0, 0], 0, { lift: 0.03 }); put('kni_up', sL, left[0], { lift: 0.08 }); put('kni_low', eL, left[1], { lift: 0.10 }); put('kni_head', [0, 1.70], head, { lift: 0.14 }); put('kni_up', sR, right[0], { lift: 0.12 }); put('kni_sword', hR, sword, { lift: 0.36, k: 0.92 }); put('kni_low', eR, right[1], { lift: 0.24 }); put('kni_shield', [hL[0] - 0.16, hL[1] + 0.12], shield, { lift: 0.30 }); return [hR, sword]; }
+function mage(X, Y, k, { lean = 0, head = 0, right = [-30, -150], left = [40, 125], staff = 4 }) {
+  const put = rig(X, Y, k, lean), sR = [-0.62, -0.22], sL = [0.62, -0.22], eR = limb(sR, right[0], 0.72), hR = limb(eR, right[1], 1.02), eL = limb(sL, left[0], 0.72), hL = limb(eL, left[1], 1.1);
+  put('mag_robe', [0, 0]); put('mag_up', sL, left[0], { lift: 0.08 }); put('mag_up', sR, right[0], { lift: 0.08 }); put('mag_head', [0, 0.06], head, { lift: 0.16 }); put('mag_open', eL, left[1], { lift: 0.18 }); put('mag_staff', hR, staff, { lift: 0.36 }); put('mag_fist', eR, right[1], { lift: 0.18 }); return { hand: hL, gem: [hR[0] - Math.sin(staff * RAD) * 1.56, hR[1] + Math.cos(staff * RAD) * 1.56] }; }
+function dragon(path, kBase, { aim, jaw = 0, wings = 1, flap = 0, grown = 1, body = [0, 0], kWing = 1 }) {
+  const K = epic.unit, B = t => { const u = 1 - t; return [0, 1].map(i => u ** 3 * path[0][i] + 3 * u * u * t * path[1][i] + 3 * u * t * t * path[2][i] + t ** 3 * path[3][i]); }, D = t => { const a = B(Math.max(t - 0.01, 0)), b = B(Math.min(t + 0.01, 1)); return Math.atan2(b[1] - a[1], b[0] - a[0]); };
+  if (wings > 0.02) for (const s of [1, -1]) part('dra_wing', body[0] + s * 10, body[1], s * (flap * 14 - 2 + (1 - wings) * 34) * RAD, { k: kWing, flip: s, squeeze: mix(0.25, 1, wings), lift: 0.10 - 0.42 * (1 - wings) });
+  const n = 22, N = Math.round(n * grown); for (let i = 0; i < N; i++) { const t = i / (n - 1) * 0.97, [x, y] = B(t); part('dra_neck', x, y, D(t) - Math.PI / 2, { k: mix(kBase, kBase * 0.46, t), lift: -0.62 * (1 - ease(0, 0.26, t)) + 0.10 * t }); }
+  const [x, y] = B(grown), a = aim ?? D(grown) + Math.PI, k = kBase * 0.78; part('dra_jaw', x + Math.cos(a) * -0.02 * K, y - 0.02 * K, a + jaw * 34 * RAD, { k, lift: 0.14 }); part('dra_head', x, y, a - jaw * 9 * RAD, { k, lift: 0.20 }); const f = a + jaw * 12 * RAD; return { x, y, mouth: [x - Math.cos(f) * 1.18 * k * K, y - Math.sin(f) * 1.18 * k * K], way: [-Math.cos(f), -Math.sin(f)], a }; }
+
+// ---- the scenes. Each tells where everything is at the time t ----
+const slerp = (a, b, t) => { let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]; const s = d < 0 ? -1 : 1; d = Math.min(Math.abs(d), 1); const o = Math.acos(d), k = Math.sin(o); const [u, v] = k < 1e-4 ? [1 - t, t * s] : [Math.sin((1 - t) * o) / k, Math.sin(t * o) / k * s]; const q = a.map((x, i) => x * u + b[i] * v), l = Math.hypot(...q); return q.map(x => x / l); };
+const UPRIGHT = facing(20, 0), U = () => Math.min(half[0] / 186, half[1] / 330);
+const lit = (i, x, y, z, reach, c, power) => { epic.lit[i] = [x, y, z, reach, c, power]; }, once = (key, t, at, f) => { key = '!' + key; if (t >= at && !epic.s[key]) { epic.s[key] = true; f(); } }, jolt = n => { epic.shake = Math.max(epic.shake, n); };
+function carry(t, x, y, high, land, sway = 1) {   // the die floats to its place, hangs there, and sits down again
+  const k = ease(0, 0.9, t), up = ease(0, 0.5, t) * (1 - ease(land, land + 0.5, t)), r = die.r; epic.x = x; epic.y = y;
+  die.p = [mix(epic.p0[0], x, k), mix(epic.p0[1], y, k), r * H + up * r * high * (1 + 0.07 * wave(t, 0.5))]; die.q = slerp(epic.q0, UPRIGHT, ease(0, 0.8, t)); if (up * sway > 0.01) die.q = spin(die.q, [wave(t, 0.43) * 0.15 * up * sway, wave(t, 0.31, 1) * 0.15 * up * sway, wave(t, 0.22) * 0.10 * up * sway], 1); }
+const wide = () => half[0] > half[1] * 0.8, beside = (w, K) => [-die.r - 0.1 * K, (w + 0.1) * K];   // in a wide box a figure stands beside the die and not over it: the x of the figure, w units wide to each side, and of the die
+const SCENES = {
+  fulmini: { title: 'Ira dei fulmini', time: 6, hot: [0.60, 0.84, 1.1], run(t, dt, s) {
+    const c = [0.50, 0.76, 1], r = die.r; carry(t, 0, 0, 0.75, 4.5); epic.dim = 0.80 * (ease(0.1, 0.8, t) - ease(4.7, 5.8, t)); s.flash = (s.flash || 0) * Math.exp(-dt * 4.6);
+    once('mark', t, 0.2, () => marks(0, 0, r * 3.1, (g, red) => tree(g, red, 9, 0.55, 8), { burn: 0.92, cool: 2.2, c: [0.5, 1.1, 2.4] }));
+    [1.0, 1.75, 2.5, 3.35].forEach((T, i) => { if (t >= T && t < T + 0.30) { const big = i === 3, k = 1 - (t - T) / 0.30; for (let n = 0; n < (big ? 4 : 1 + (i > 0)); n++) { const a = [s['x' + i + n] ??= rand(-1, 1) * half[0], s['y' + i + n] ??= rand(0.5, 1.5) * half[1], deep + dist * 0.42]; bolt(a, [die.p[0], die.p[1], die.p[2] + r * 0.6], (big ? 15 : 11) * U(), c, k * (n ? 0.7 : 1), 0.15, 3); } } once('b' + i, t, T, () => { s.flash = i === 3 ? 1.5 : 1; jolt(i === 3 ? 13 : 6); s.grow = [0.34, 0.58, 0.80, 1.15][i]; sparks(die.p[0], die.p[1], die.p[2], i === 3 ? 70 : 26, c, i === 3 ? 760 : 460); boom(i === 3 ? 1 : 0.6); if (i === 3) s.ring = t; }); });
+    const m = epic.mark; if (m) { m.t += (Math.max(s.grow || 0, 0) - m.t) * (1 - Math.exp(-dt * 7)) + dt * 0.03; const f = 0.30 + s.flash * 1.7 + 0.12 * wave(t, 9); m.c = [0.45 * f, 1.0 * f, 2.3 * f]; m.fade = 1 - ease(4.6, 5.8, t); }
+    if (t > 0.5 && t < 4.6) for (let i = 0; i < 2; i++) if (Math.random() < 0.55) { const a = rand(0, 6.283), l = r * rand(1.2, 2.2), b = [die.p[0] + Math.cos(a) * r * 0.8, die.p[1] + Math.sin(a) * r * 0.8, die.p[2]]; bolt(b, [die.p[0] + Math.cos(a) * l, die.p[1] + Math.sin(a) * l, 3], 4.5 * U(), c, rand(0.4, 0.9), 0.22, 1); }
+    if (s.ring) glow(0, 0, 6, r * 0.6 + (t - s.ring) * 720, c, Math.max(0, 1 - (t - s.ring) / 0.8), 2, 0.07); glow(...die.p, r * 2.3, c, 0.30 * ease(0.2, 1, t) * (1 - ease(4.6, 5.6, t)) + s.flash * 0.45);
+    lit(0, ...die.p.slice(0, 2), die.p[2] + r * 1.2, r * 2.2, c, (0.9 + 2.6 * s.flash) * ease(0.1, 0.9, t) * (1 - ease(4.8, 5.8, t))); lit(1, 0, half[1] * 0.9, deep * 1.4, half[1] * 1.3, [0.6, 0.8, 1], s.flash * 0.8); } },
+
+  spade: { title: 'Pioggia di spade', time: 6.4, hot: [1, 0.96, 0.86], cut: true, run(t, dt, s) {
+    const r = die.r, n = 12, K = wide() ? 0.52 * r : 46 * U(), c = [1, 0.86, 0.62]; carry(t, 0, 0, 0.55 * ease(3.1, 3.6, t), 4.9); epic.dim = 0.52 * (ease(0.1, 0.7, t) - ease(5.1, 6.2, t)); s.glow = (s.glow || 0) * Math.exp(-dt * 1.6);
+    const L = unit([-0.45, 0.50, 0.74]), list = []; for (let i = 0; i < n; i++) { const T = 0.65 + 1.75 * (i / n) ** 0.72, o = (i * 5) % n, a = o / n * 6.283 + 0.26, el = 0.84 + 0.22 * Math.abs(Math.cos(a)) + 0.07 * Math.sin(o * 2.4), out = [Math.cos(a), Math.sin(a)], A = [out[0] * Math.cos(el), out[1] * Math.cos(el), Math.sin(el)], R = r * 1.42 * (1 + 0.05 * Math.sin(o * 3.1)), gone = ease(5.0, 5.7, t - 0.02 * o), f = clamp((T - t) / 0.30), d = f ** 0.8 * dist * 0.60 + gone * 260, P = [out[0] * R + A[0] * d, out[1] * R + A[1] * d, A[2] * d]; if (t < T - 0.30) continue;
+      once('s' + i, t, T, () => { sparks(out[0] * R, out[1] * R, 5, 16, [1, 0.82, 0.5], 420); jolt(5); clang(0.5 + 0.05 * i, i); smoke(out[0] * R, out[1] * R, 2, [0.30, 0.20, 0.12], 0.30, 70, 16); s.glow = Math.max(s.glow, 0.35); }); list.push([P, A, d, 1 - gone, t - T, o]); }
+    const [X, Y, W, Hh, left, top, px] = ATLAS.parts.kni_sword; for (const pass of [9, 8]) for (const [P, A, d, al, age, o] of list) { const bury = d < 1 ? 0.42 + 0.02 * Math.exp(-age * 9) * Math.sin(age * 60) : 0, Yt = 2.86 - bury, x0 = left, x1 = left + W / px, y1 = Yt, y0 = top - Hh / px, side = unit([-A[1], A[0], 0]), nose = A.map(v => -v); let Z = cross(side, nose), sx = side; if (Z[2] < 0) { sx = side.map(v => -v); Z = Z.map(v => -v); }
+      const at3 = (x, y) => { const p = [0, 1, 2].map(i => P[i] + A[i] * (2.86 - y - (d < 1 ? bury : 0)) * K + sx[i] * x * K); return pass === 9 ? [p[0] - L[0] / L[2] * p[2], p[1] - L[1] / L[2] * p[2], 1] : p; }; const c4 = [at3(x0, y1), at3(x1, y1), at3(x0, y0), at3(x1, y0)].map(p => eye(...p)); const v1 = Y + (top - y1) * px, v0 = Y + Hh, gl1 = pass === 8 ? [0.30, 0.24, 0.15].map(v => v * (s.glow + 0.35 * Math.max(0, wave(t, 0.8, -o / 12 * 6.283)) * ease(2.8, 3.4, t))) : [0, 0, 0];
+      if (epic.quads.length < 1100) epic.quads.push([...c4.flatMap(p => p.slice(0, 2)), X, v1, X + W, v1, X, v0, X + W, v0, ...gl1, (pass === 9 ? 0.50 * clamp(1 - d / 300) : 1) * al * epic.out, pass, dot(L, sx), dot(L, nose), dot(L, Z)]); if (pass === 8 && d > 1 && t < 4) line([P[0] + A[0] * 420, P[1] + A[1] * 420, Math.min(P[2] + A[2] * 420, deep + dist * 0.8)], P, 5, [0.8, 0.9, 1], 0.35); }
+    once('end', t, 3.05, () => { s.ring = t; s.glow = 1.6; jolt(9); choir(); sparks(0, 0, r, 60, c, 620); }); if (s.ring) { glow(0, 0, 6, r * 0.7 + (t - s.ring) * 620, c, Math.max(0, 1 - (t - s.ring) / 0.9), 2, 0.06); for (const [P, A, , al, , o] of list) { const k = Math.max(0, 1 - Math.abs(t - s.ring - 0.10 - o * 0.035) / 0.22); if (k) glow(P[0] + A[0] * 120 * U(), P[1] + A[1] * 120 * U(), P[2] + A[2] * 120 * U(), 46 * U(), [1, 0.95, 0.8], k * al, 10); } }
+    glow(...die.p, r * 2.2, c, 0.34 * ease(2.9, 3.3, t) * (1 - ease(4.9, 5.9, t)), 0); lit(0, die.p[0], die.p[1], die.p[2] + r, r * 2.4, c, (0.5 + 1.1 * s.glow) * ease(0.4, 1, t) * (1 - ease(5.2, 6.2, t))); } },
+
+  orco: { title: 'Furia dell\u2019orco', time: 6.6, hot: [1.1, 0.42, 0.16], cut: true, run(t, dt, s) {
+    const u = U(), r = die.r, W = wide(), [X, dx] = W ? beside(1.75, 90 * u) : [0.02 * half[0], 0.34 * half[0]], dy = -half[1] + r * 1.22, Y = W ? -half[1] + 225 * u : dy + r * 0.95 + 62 * u, T = 2.62, hop = t > T ? Math.abs(Math.sin(Math.min((t - T) * 4.2, Math.PI * 2))) * Math.exp(-(t - T) * 2.6) * r * 0.9 : 0; carry(t, dx, dy, 0.0, 0.5, 0); die.p[2] += hop; if (hop > 1) die.q = spin(die.q, [0.10 * Math.sin((t - T) * 9), 0.08 * Math.sin((t - T) * 11), 0], 1);
+    epic.unit = 90 * u; epic.dim = 0.60 * (ease(0, 0.8, t) - ease(5.2, 6.4, t)); epic.rise = ease(0.15, 1.35, t) * (1 - ease(5.0, 6.2, t)); epic.line = 1.6 * (1 - ease(0.9, 1.5, t) + ease(4.9, 5.2, t)); epic.eyes = [2.2, 0.42, 0.06]; s.hit = (s.hit || 0) * Math.exp(-dt * 2.4);
+    const roar = ease(1.35, 1.6, t) * (1 - ease(2.05, 2.3, t)), up = ease(1.66, 2.28, t), fore = ease(1.56, 2.02, t), down = strike2(2.36, T, t), after = ease(T, T + 0.5, t), br = wave(t, 0.55) * 0.5;
+    const right = [mix(mix(-34, -156, up), 0, down), mix(mix(-18, -194, fore), -10, down)], axe = mix(mix(58, -36, fore), 178, down) - after * 4;
+    s.hand = orc(X, Y + epic.unit * 0.03 * br, 1, { lean: mix(roar * -3, 7, down) - after * 2, head: roar * 4 * wave(t, 11) - 6 * down + 3 * after, jaw: 0.25 + 0.95 * roar + 0.5 * down * (1 - after) + 0.12 * br, right: [right[0] - 6 * roar * (1 - fore), right[1] + 62 * roar * (1 - fore)], left: [26 + 8 * roar + 4 * up - 10 * down, 8 - 66 * roar * (1 - up * 0.4) + 6 * up - 16 * down], axe: axe - 18 * roar * (1 - fore), up: 0.025 * br + 0.05 * roar - 0.06 * down });
+    const ix = W ? X - 1.15 * epic.unit : -0.62 * half[0], iy = W ? Y - 1.4 * epic.unit : dy + r * 0.10; once('roar', t, 1.4, () => { jolt(5); roarSound(0.9, 70); }); if (roar > 0.5) jolt(3.5);
+    once('mark', t, 2.2, () => marks(ix, iy, r * 2.9, (g, red) => cracks(g, red, 13, 21), { burn: 1.06, cool: 3.2, c: [2.6, 0.8, 0.12] })); once('hit', t, T, () => { s.hit = 1; jolt(17); crash(); sparks(ix, iy, 6, 70, [1, 0.62, 0.22], 780); smoke(ix, iy, 12, [0.34, 0.23, 0.14], 0.42, 240, 40); for (let i = 0; i < 26; i++) { const a = rand(0, 6.283), v = rand(120, 460); puff({ k: 1, x: ix, y: iy, z: 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: rand(200, 620), g: 1300, s: rand(2, 4), c: [0.42, 0.25, 0.12], a: 0.9, T: rand(0.5, 1.1) }); } });
+    const m = epic.mark; if (m) { m.t = t > T ? 1.15 * (1 - Math.exp(-(t - T) * 6)) + (t - T) * 0.22 : 0; const f = 0.55 + 1.6 * s.hit + 0.12 * wave(t, 2.3); m.c = [2.6 * f, 0.75 * f, 0.10 * f]; m.fade = t > T ? 1 - ease(5.0, 6.3, t) : 0; }
+    if (t > T) glow(ix, iy, 5, r * 0.4 + (t - T) * 900, [1, 0.55, 0.2], Math.max(0, 0.8 - (t - T) / 0.7), 2, 0.08); if (Math.random() < dt * 26 && t < 5.6) puff({ k: 1, x: rand(-0.9, 0.9) * half[0], y: rand(-0.9, 0.6) * half[1], z: 10, vx: rand(-15, 15), vy: rand(50, 120), vz: 30, s: rand(1, 2), c: [1, 0.5, 0.15], a: 0.8, T: rand(0.9, 1.9) });
+    lit(0, die.p[0], die.p[1], die.p[2] + r * 0.7, r * 2.6, [1, 0.42, 0.16], 1.25 * ease(0.2, 1, t) * (1 - ease(5.2, 6.3, t))); lit(1, ix, iy, 34, r * 2.4, [1, 0.50, 0.16], 3.2 * s.hit + 0.55 * after * (1 - ease(4.6, 6, t))); lit(2, 0.9 * half[0], 0.55 * half[1], deep * 0.8, half[1] * 0.8, [1, 0.28, 0.10], 0.55 * epic.rise); } },
+
+  guerriero: { title: 'Lama dell\u2019eroe', time: 6.6, hot: [1.1, 0.88, 0.46], cut: true, run(t, dt, s) {
+    const u = U(), r = die.r, W = wide(), [X0, dx] = W ? beside(1.8, 82 * u) : [0.06 * half[0], 0], dy = -half[1] + r * 1.25, Y0 = W ? -half[1] + 225 * u : dy + r * 1.06 + 52 * u, c = [1, 0.80, 0.42], T = 3.02; carry(t, dx, dy, 0.55, 5.2); epic.unit = 82 * u; epic.dim = 0.62 * (ease(0, 0.8, t) - ease(5.3, 6.4, t)); epic.rise = ease(0.15, 1.3, t) * (1 - ease(5.2, 6.2, t)); epic.line = 1.15 * (1 - ease(0.9, 1.5, t) + ease(5.1, 5.4, t)); epic.eyes = [2.0, 1.45, 0.55]; s.hit = (s.hit || 0) * Math.exp(-dt * 2.6); s.beam = ease(1.75, 2.15, t) * (1 - ease(2.55, 2.82, t));
+    const K = epic.unit, pose = t => { const up = ease(1.32, 2.0, t), fore = ease(1.1, 1.62, t), down = strike2(2.74, T, t), back = ease(3.5, 4.3, t), br = wave(t, 0.5), X = X0, Y = Y0 + br * 1.5, lean = -2 * up + 8 * down - 6 * back, right = [mix(mix(mix(-26, -146, up), 34, down), -30, back), mix(mix(mix(-12, -182, fore), 62, down), -24, back)], sw = mix(mix(mix(96, 5, fore), -118, down), 92, back);
+      const h = limb(limb([-0.86, 1.44], right[0], 0.86), right[1], 0.93), L = lean * RAD, A = (sw + lean) * RAD, hx = X + (h[0] * Math.cos(L) - h[1] * Math.sin(L)) * K, hy = Y + (h[0] * Math.sin(L) + h[1] * Math.cos(L)) * K; return { up, down, back, br, X, Y, lean, right, sw, at: l => [hx - Math.sin(A) * l * K, hy + Math.cos(A) * l * K] }; };
+    const o = pose(t), tip = o.at(2.55); knight(o.X, o.Y, 1, { lean: o.lean, head: 5 * o.up - 12 * o.down + 8 * o.back, right: o.right, left: [34 - 10 * o.up + 12 * o.down, -54 - 8 * o.up + 10 * o.down], sword: o.sw, shield: -8 - 6 * o.up + 10 * o.down, cape: 1.5 * o.br + 3 * o.down });
+    once('horn', t, 0.9, () => horn()); if (s.beam > 0.01) { const [Xs, Ys] = eye(tip[0] + 12 * u, tip[1] - 60 * u, 40), hgt = Ys + 60; quad(Xs, Ys - hgt / 2 + 30, 74 * u, 0, 0, hgt / 2 + 80, c, s.beam * 0.75, [6, 2, 0, 0]); glow(tip[0], tip[1], 50, 120 * u, [1, 0.94, 0.75], s.beam, 10, 0, 0, t * 0.5); glow(...o.at(1.4), 50, 150 * u, c, s.beam * 0.5); if (Math.random() < 0.8) puff({ k: 1, x: tip[0] + rand(-30, 30), y: tip[1] + rand(-160, 20) * u, z: 40, vx: rand(-40, 40), vy: rand(-160, -40), vz: 10, s: rand(1, 2.2), c, a: 1, T: rand(0.4, 0.9) }); } once('light', t, 1.95, () => { choir(); jolt(4); });
+    once('cut', t, 2.80, () => { slashSound(); s.cut = t; }); once('hit', t, T, () => { s.hit = 1; jolt(14); crash(0.6); sparks(...pose(T).at(2.1), 20, 80, [1, 0.86, 0.5], 820); });
+    if (t > 2.78 && t < T + 0.5) for (let k = 0; k < 34; k++) { const t0 = t - k * 0.011, t1 = t0 - 0.011; if (t1 < 2.76) break; const p = pose(Math.min(t0, T)), q = pose(Math.min(t1, T)), v = k / 34, w = (k + 1) / 34; if (t1 >= T) continue; const at4 = [p.at(0.7), p.at(2.62), q.at(0.7), q.at(2.62)].map(a => eye(...a, 44)); epic.quads.push([...at4.flatMap(a => a.slice(0, 2)), v, 0, v, 1, w, 0, w, 1, 1, 0.90, 0.66, 1.5 * epic.out, 7, 0, 0, 0]); }
+    once('mark', t, 2.4, () => marks(dx, dy, r * 2.3, (g, red) => { const n = 24; for (let i = 0; i < n; i++) { const a = i / n * 6.283, l = i % 2 ? 330 : 480; g.lineWidth = i % 2 ? 7 : 12; for (let k = 0; k < 10; k++) { g.strokeStyle = red(0.25 + k / 10 * 0.6); g.beginPath(); g.moveTo(Math.cos(a) * mix(250, l, k / 10), Math.sin(a) * mix(250, l, k / 10)); g.lineTo(Math.cos(a) * mix(250, l, (k + 1) / 10), Math.sin(a) * mix(250, l, (k + 1) / 10)); g.stroke(); } } g.lineWidth = 8; g.strokeStyle = red(0.2); g.beginPath(); g.arc(0, 0, 238, 0, 6.3); g.stroke(); }, { burn: 0.15, cool: 0, c: [1.6, 1.1, 0.45] })); const m = epic.mark; if (m) { m.t = t > T ? (t - T) * 2.6 : 0; m.a = m.b = (t - T) * 0.12; const f = (0.45 + 1.3 * s.hit) * (1 - ease(4.6, 5.8, t)); m.c = [1.7 * f, 1.15 * f, 0.45 * f]; }
+    glow(...die.p, r * 2.2, c, 0.28 * ease(0.3, 1, t) * (1 - ease(5.3, 6.3, t)) + 0.5 * s.hit); lit(0, die.p[0], die.p[1], die.p[2] + r * 0.8, r * 2.6, c, (0.95 + 1.6 * s.hit) * ease(0.2, 1, t) * (1 - ease(5.3, 6.4, t))); lit(1, tip[0], tip[1], 120, 150 * u, [1, 0.86, 0.55], 2.4 * s.beam); lit(2, -0.8 * half[0], 0.9 * half[1], deep * 1.2, half[1] * 0.9, [1, 0.84, 0.55], 0.55 * epic.rise); } },
+
+  mago: { title: 'Magia arcana', time: 7, hot: [0.80, 0.52, 1.15], cut: true, run(t, dt, s) {
+    const u = U(), r = die.r, W = wide(), [X, d0] = W ? beside(2.0, 90 * u) : [0, 0], dx = Math.min(d0, half[0] - 1.4 * r), dy = -half[1] + r * (W ? 1.9 : 1.75), c = [0.66, 0.40, 1], c2 = [0.35, 0.85, 1], T = 3.15; carry(t, dx, dy, 0.95, 5.5); epic.unit = 90 * u; epic.dim = 0.74 * (ease(0, 0.9, t) - ease(5.6, 6.8, t)); epic.rise = ease(0.2, 1.4, t) * (1 - ease(5.4, 6.5, t)); epic.line = 1.6 * (1 - ease(1, 1.6, t) + ease(5.3, 5.6, t)); s.hit = (s.hit || 0) * Math.exp(-dt * 1.9); const pow = ease(1.3, 2.9, t) * (1 - ease(5.2, 5.9, t)); epic.eyes = [0.75 + 0.9 * pow, 0.55 + 0.5 * pow, 1.5 + 1.3 * pow]; epic.hot = [0.80, 0.52 + 0.2 * Math.sin(t * 3), 1.15];
+    const br = wave(t, 0.4), up = ease(1.2, 2.1, t), Y = (W ? -half[1] + 400 * u : dy + r * 0.2 + 262 * u) + br * 2, o = mage(X, Y, 1, { lean: 1.2 * br, head: 2 * wave(t, 0.33) - 3 * up, right: [mix(-24, -34, up), mix(-150, -166, up) + 2 * br], left: [mix(22, 16, up) + 2 * br, mix(12, 33, up) + 3 * wave(t, 0.6)], staff: 4 - 3 * up }), K = epic.unit, L = 1.2 * br * RAD, go = p => [X + (p[0] * Math.cos(L) - p[1] * Math.sin(L)) * K, Y + (p[0] * Math.sin(L) + p[1] * Math.cos(L)) * K], gem = go(o.gem), palm = go(o.hand);
+    once('hum', t, 0.4, () => magicSound()); once('mark', t, 0.9, () => marks(dx, dy, r * 1.95, circle, { burn: 0, cool: 0, c: [1, 0.6, 2] })); const m = epic.mark; if (m) { m.t = (t - 1.0) * 0.62; const v = 0.35 + 1.4 * ease(T - 0.2, T + 0.4, t) * (1 - ease(4.6, 5.6, t)); s.a = (s.a || 0) + dt * v; m.a = s.a * 1.2; m.b = -s.a * 0.7; const f = (0.75 + 0.15 * wave(t, 1.7) + 1.6 * s.hit) * (1 - ease(5.5, 6.4, t)); m.c = [0.95 * f, 0.50 * f, 1.9 * f]; }
+    once('hit', t, T, () => { s.hit = 1; s.ring = t; jolt(9); boom(0.5); sparks(dx, dy, die.p[2], 80, [0.8, 0.6, 1], 680); sparks(dx, dy, die.p[2], 40, c2, 520); }); if (s.ring) { glow(dx, dy, 8, r * 0.5 + (t - s.ring) * 560, c, Math.max(0, 1 - (t - s.ring)), 2, 0.09); glow(dx, dy, 8, r * 0.3 + Math.max(t - s.ring - 0.14, 0) * 470, c2, Math.max(0, 0.9 - (t - s.ring)), 2, 0.05); }
+    if (pow > 0.05) { glow(gem[0], gem[1], 60, 74 * u * (1 + 0.1 * wave(t, 5)), c, pow * 0.95); glow(gem[0], gem[1], 60, 60 * u, [0.9, 0.8, 1], pow * 0.8, 10, 0, 0, t * 0.7); glow(palm[0], palm[1], 60, 44 * u, c2, pow * 0.9); if (t > 2.2 && t < 5.1) { if (Math.random() < 0.85) bolt([gem[0], gem[1], 60], [...die.p.slice(0, 2), die.p[2] + r * 0.5], 4.6 * u, c, 0.75 * pow, 0.10, 1); if (Math.random() < 0.6) bolt([palm[0], palm[1], 60], [...die.p.slice(0, 2), die.p[2] + r * 0.5], 3.4 * u, c2, 0.6 * pow, 0.12, 0); } }
+    for (let i = 0; i < 5; i++) { const a = t * (1.7 + 0.35 * Math.sin(t * 0.5)) + i * 1.2566, R = r * mix(1.9, 1.42, pow), z = die.p[2] + 24 * Math.sin(t * 2 + i * 2), p = [dx + Math.cos(a) * R, dy + Math.sin(a) * R, z], q = [dx + Math.cos(a - 0.28) * R, dy + Math.sin(a - 0.28) * R, z], k = ease(1.0, 1.8, t) * (1 - ease(5.2, 5.9, t)); glow(...p, 20 * u, i % 2 ? c2 : c, k); glow(...p, 8 * u, [1, 1, 1], k); line(q, p, 4 * u, i % 2 ? c2 : c, k * 0.8); }
+    if (t > 1 && t < 5.6 && Math.random() < dt * 60) { const a = rand(0, 6.283), R = r * rand(0.6, 1.9); puff({ k: 0, x: dx + Math.cos(a) * R, y: dy + Math.sin(a) * R, z: 8, vx: -Math.sin(a) * 46, vy: Math.cos(a) * 46 + 30, vz: rand(60, 160), s: rand(3, 6), s2: 1, c: Math.random() < 0.5 ? c : c2, a: 1, T: rand(0.8, 1.7) }); }
+    glow(...die.p, r * 2.5, c, 0.34 * pow + 0.5 * s.hit); lit(0, die.p[0], die.p[1], die.p[2] + r * 0.4, r * 2.5, [0.60, 0.36, 1], (0.55 + 0.75 * pow + 1.8 * s.hit) * ease(0.2, 1.2, t) * (1 - ease(5.7, 6.7, t))); lit(1, gem[0], gem[1], 96, 150 * u, [0.72, 0.48, 1], 1.9 * pow); lit(2, palm[0], palm[1], 90, 110 * u, c2, 1.1 * pow); } },
+
+  goblin: { title: 'Orda di goblin', time: 6.8, hot: [0.72, 1.05, 0.34], cut: true, run(t, dt, s) {
+    const u = U(), r = die.r, hx = half[0], hy = half[1], c = [0.62, 1, 0.28], cy = -0.03 * hy; carry(t, 0, cy, 0.35, 5.4); epic.unit = 78 * u; epic.dim = 0.74 * (ease(0, 0.6, t) - ease(5.6, 6.6, t)) - 0.20 * ease(1.6, 2.4, t) * (1 - ease(5.2, 5.8, t)); epic.rise = 1; epic.line = 1 - 0.62 * ease(1.6, 2.2, t) * (1 - ease(4.9, 5.2, t)); epic.eyes = [0.95, 1.35, 0.12];
+    const gang = wide() ? [[-0.76, 0.12, 1.0, 1, 0.75], [0.76, 0.12, 1.0, -1, 1.05], [0, 0.50, 0.6, 1, 0.45], [-0.48, -0.66, 1.3, 1, 0.15], [0.48, -0.66, 1.3, -1, 0.30]].map(([x, y, k, f, w]) => [x * Math.min(1, (r + 170 * u) / (0.48 * hx)), y, k, f, w]) : [[-0.63, 0.66, 0.62, 1, 0.75], [0.63, 0.66, 0.62, -1, 1.05], [0, 0.50, 0.98, 1, 0.45], [-0.50, -0.62, 1, 1, 0.15], [0.50, -0.62, 1, -1, 0.30]], beat = 2.55, B = t * beat;
+    gang.forEach(([x, y, k, flip, wait], i) => { const up = ease(0.35 + wait, 1.15 + wait, t) * (1 - ease(4.9 + (i * 2 % 5) * 0.16, 5.5 + (i * 2 % 5) * 0.16, t)), on = ease(1.9, 2.3, t), ph = B + (i % 2) * 0.5, hop = Math.abs(Math.sin(ph * Math.PI)) * on, sw = Math.sin(ph * Math.PI) * on, sunk = (up - 1) * 1.15; if (up < 0.4 && t < 2.5) { const a = ease(0.05 + wait * 0.5, 0.25 + wait * 0.5, t) * (1 - ease(0.1, 0.4, up)) * (Math.abs(t - 0.62 - wait * 0.6) > 0.06); for (const e of [-1, 1]) { const [X, Y, f] = eye(x * hx + e * 0.185 * k * epic.unit, y * hy + 1.16 * k * epic.unit, 6); quad(X, Y, 11 * u * k * f, -e * 4 * u * k * f, e * 2 * u * k * f, 6.5 * u * k * f, [0.85, 1, 0.25], a, [0, 0, 0, 0]); quad(X, Y, 30 * u * k * f, 0, 0, 22 * u * k * f, c, a * 0.45, [0, 0, 0, 0]); } } if (up < 0.01 && t > 2) return;
+      const save = epic.parts.length; goblin(x * hx, y * hy + hop * 17 * u * k, k, { flip, lean: sw * 7, low: 0.05 + 0.07 * (1 - hop) * on, head: -sw * 11 + (1 - on) * 8 * Math.sin(t * 1.3 + i), right: [mix(-40, -104, on * 0.55) - 26 * hop, -150 - 14 * hop], left: [mix(26, 70, on) + 18 * hop, mix(60, 150, on) + 14 * sw], blade: 22 + 16 * sw, legs: [4 + sw * 13, -4 + sw * 13] }); for (let j = save; j < epic.parts.length; j++) epic.parts[j][6] += sunk + 0.07;
+      once('g' + i, t, 0.75 + wait, () => { cackle(0.5 + 0.5 * k, 1.2 - 0.25 * k + 0.1 * (i % 2)); smoke(x * hx, y * hy, 4, [0.22, 0.30, 0.12], 0.28, 70, 30 * k); }); if (hop > 0.97 && t > 2 && t < 5 && i > 2 && !s['d' + i + Math.floor(ph)]) { s['d' + i + Math.floor(ph)] = true; drum(i === 3 ? 1 : 0.8); } });
+    once('gold', t, 2.65, () => { s.gold = t; jolt(6); coins(); for (let i = 0; i < 70; i++) { const a = rand(0, 6.283), v = rand(80, 420); puff({ k: 11, x: Math.cos(a) * r * 0.4, y: cy + Math.sin(a) * r * 0.4, z: r, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: rand(420, 1050), g: 1500, d: 0.4, s: rand(9, 13) * u, s2: 11 * u, a: 1, T: rand(2.0, 3.1), spin: rand(5, 13) }); } sparks(0, cy, r, 40, [1, 0.85, 0.35], 620); }); if (s.gold) glow(0, cy, 8, r * 0.5 + (t - s.gold) * 480, [1, 0.82, 0.3], Math.max(0, 0.8 - (t - s.gold)), 2, 0.08);
+    const g = ease(2.6, 2.8, t) * (1 - ease(4.6, 5.6, t)); glow(...die.p, r * 2.1, mix3(c, [1, 0.8, 0.3], g), 0.24 * ease(0.8, 1.6, t) * (1 - ease(5.4, 6.4, t)) + 0.2 * g); lit(0, die.p[0], die.p[1], die.p[2] + r, r * 3.1, mix3(c, [1, 0.78, 0.30], g), (0.75 + 0.55 * g + 0.12 * Math.sin(B * Math.PI * 2)) * ease(0.9, 1.8, t) * (1 - ease(5.6, 6.6, t))); lit(2, 0, hy * 0.35, deep * 1.5, hy * 1.1, [1, 0.96, 0.62], 0.75 * ease(1.4, 2.2, t) * (1 - ease(5.2, 6.2, t))); lit(1, 0, -hy, 90, hy * 0.8, [0.6, 1, 0.35], 0.55 * ease(0.5, 1.4, t) * (1 - ease(5.2, 6.2, t))); } },
+
+  drago: { title: 'Soffio di drago', time: 7.8, hot: [1.15, 0.62, 0.20], cut: true, run(t, dt, s) {
+    const u = U(), r = die.r, W = wide(), hx = W ? 161 * u : half[0], hy = half[1], x0 = W ? Math.min(r + 20 * u, half[0] - 185 * u) : 0, dx = W ? x0 - 130 * u - r : -0.10 * hx, dy = -hy + r * 1.28, c = [1, 0.52, 0.16], T0 = 3.0, T1 = 4.75; carry(t, dx, dy, 0.0, 0.5, 0); epic.unit = 84 * u; const here = 1 - ease(6.0, 7.3, t), grown = ease(0.2, 1.75, t) * (1 - ease(6.2, 7.3, t)); epic.dim = 0.70 * (ease(0, 0.9, t) - ease(6.4, 7.6, t)); epic.rise = ease(0.1, 1.2, t) * here; epic.line = 1.5 * (1 - ease(1.2, 1.9, t) + ease(5.9, 6.3, t)); epic.eyes = [2.4, 1.0, 0.12]; s.fire = ease(T0, T0 + 0.18, t) * (1 - ease(T1 - 0.15, T1 + 0.1, t));
+    const roar = ease(1.7, 1.95, t) * (1 - ease(2.3, 2.5, t)), pull = ease(2.45, 2.95, t) * (1 - ease(T0, T0 + 0.22, t)), br = wave(t, 0.45), K = epic.unit, sway = 5 * br * u, rec = s.fire * 3 * wave(t, 13) * u, there = s.fire * ease(T0 + 0.16, T0 + 0.42, t) + (t > T1 ? 0.6 * (1 - ease(T1 + 0.1, T1 + 0.8, t)) : 0);   // there: how strongly it burns round the die
+    const path = [[x0 + 0.36 * hx, W ? -0.46 * hy : dy + r * 1.12], [x0 + 0.98 * hx + sway, 0.10 * hy], [x0 + 0.72 * hx, 1.02 * hy - 26 * u * pull], [x0 - 0.02 * hx + sway + 16 * u * pull + rec, (0.50 + 0.06 * roar) * hy + 30 * u * pull]], hxx = path[3][0], hyy = path[3][1], toDie = Math.atan2(-(dy - hyy), -(dx - hxx)), aim = mix(mix(toDie - 0.62, toDie - 1.0, roar), toDie - 0.16 + 0.22 * Math.sin((t - T0) * 3.1) * s.fire, ease(2.4, 2.95, t)) - 0.35 * pull;
+    const d = dragon(path, 1.22, { aim: grown > 0.97 ? aim : undefined, jaw: Math.max(roar, 0.10 + 0.05 * br, 0.95 * s.fire, 0.35 * pull), wings: ease(0.8, 1.8, t) * (1 - ease(5.9, 6.8, t)), flap: 0.5 * wave(t, 0.5) + roar * 0.9 + 0.6 * pull, grown: Math.max(grown, 0.08), body: [x0 + 0.16 * hx, 0.10 * hy], kWing: 0.92 }); const [mx, my] = d.mouth;
+    once('roar', t, 1.72, () => { roarSound(1, 52); jolt(8); }); if (roar > 0.4) { jolt(4.5); if (Math.random() < 0.5) puff({ k: 3, x: mx, y: my, z: 60, vx: d.way[0] * 160 + rand(-40, 40), vy: d.way[1] * 160 + rand(-40, 40), s: 8 * u, s2: 34 * u, c: [0.30, 0.25, 0.22], a: 0.25, T: 0.7, d: 2 }); }
+    if (pull > 0.1) { glow(mx - d.way[0] * 30, my - d.way[1] * 30, 60, 60 * u * pull, c, pull * 0.8); if (Math.random() < 0.9) { const a = rand(0, 6.283); puff({ k: 1, x: mx + Math.cos(a) * 80, y: my + Math.sin(a) * 80, z: 60, vx: -Math.cos(a) * 190, vy: -Math.sin(a) * 190, s: 1.6, c, a: 1, T: 0.38 }); } }
+    once('fire', t, T0, () => { fireSound(T1 - T0); jolt(7); }); if (s.fire > 0.02) { jolt(3.2); const len = Math.hypot(dx - mx, dy - my); for (let i = 0; i < 5; i++) { const v = rand(620, 860) * u, w = rand(-0.10, 0.10), C = Math.cos(w), S = Math.sin(w), wx = d.way[0] * C - d.way[1] * S, wy = d.way[0] * S + d.way[1] * C, T = len / v * rand(1.0, 1.45); puff({ k: 4, x: mx + wx * rand(0, 18), y: my + wy * rand(0, 18), z: 56, vx: wx * v, vy: wy * v, vz: -30, d: 0.5, s: 9 * u, s2: rand(58, 96) * u, c: [1, 1, 1], a: 0.85 * s.fire, T }); }
+      if (t > T0 + 0.42) for (let i = 0; i < 2; i++) { const a = rand(0, 6.283); puff({ k: 4, x: dx + Math.cos(a) * r * 0.5, y: dy + Math.sin(a) * r * 0.5, z: 20, vx: Math.cos(a) * rand(120, 300), vy: Math.sin(a) * rand(120, 300) + 60, vz: 40, d: 2.6, s: 22 * u, s2: rand(50, 84) * u, a: 0.7 * s.fire, T: rand(0.35, 0.65) }); } if (t > T0 + 0.42) sparks(dx, dy + r * 0.3, 20, 3, [1, 0.72, 0.28], 520, { g: -60, d: 1.6, T: rand(0.5, 1.4) }); }
+    once('mark', t, 2.6, () => marks(dx, dy, r * 2.7, scorch, { burn: 1.05, cool: 4.6, c: [2.6, 0.9, 0.14] }));
+    const m = epic.mark; if (m) { m.t = t > T0 + 0.35 ? clamp((t - T0 - 0.35) / 1.1) + Math.max(0, t - T1) * 0.30 : 0; const f = 0.55 + 0.5 * s.fire + 0.12 * wave(t, 3.1); m.c = [1.75 * f, 0.40 * f, 0.04 * f]; m.fade = t > T0 + 0.35 ? 1 - ease(6.2, 7.5, t) : 0; }
+    if (t > T1 && t < 6.3 && Math.random() < dt * 22) puff({ k: 3, x: mx + rand(-6, 6), y: my + rand(-6, 6), z: 60, vx: d.way[0] * 40 + rand(-14, 14), vy: 46, d: 0.8, s: 7 * u, s2: rand(26, 46) * u, c: [0.40, 0.29, 0.22], a: 0.15, T: rand(0.9, 1.7) }); if (t > T0 && t < 7 && Math.random() < dt * 46) puff({ k: 1, x: dx + rand(-1.6, 1.6) * r, y: dy + rand(-0.8, 1.2) * r, z: 10, vx: rand(-26, 26), vy: rand(60, 170), vz: 40, s: rand(1, 2.2), c: [1, 0.6, 0.2], a: 0.9, T: rand(0.9, 2) });
+    const fl = 0.86 + 0.14 * noise1(t * 14); glow(dx, dy + r * 0.2, 40, r * 3.0, c, 0.42 * there * fl); lit(0, dx, dy + r * 0.5, 90, r * 3.0, [1, 0.44, 0.12], ((0.75 * ease(0.2, 1, t) + 2.7 * there) * fl + 0.5 * ease(T1, T1 + 0.4, t)) * (1 - ease(6.3, 7.5, t))); lit(1, mx + d.way[0] * 60, my + d.way[1] * 60, 90, 170 * u, [1, 0.55, 0.18], (2.6 * s.fire * fl + 1.2 * pull)); lit(2, x0 - 0.9 * hx, 0.95 * hy, deep * 0.9, hy * 0.95, [1, 0.47, 0.20], 1.05 * epic.rise); } } };
+const mix3 = (a, b, t) => a.map((v, i) => mix(v, b[i], t)), noise1 = x => { const i = Math.floor(x), f = x - i, h = n => { const v = Math.sin(n * 127.1) * 43758.5; return v - Math.floor(v); }; return mix(h(i), h(i + 1), f * f * (3 - 2 * f)) * 2 - 1; };
+
+// ---- which scene comes, and how it runs ----
+function nextScene() {   // none comes twice before all have been seen
+  const all = Object.keys(SCENES); if (!fx?.full) return 'fulmini'; let bag = keep.get('bag', []); bag = (Array.isArray(bag) ? bag : []).filter(k => all.includes(k));
+  if (!bag.length) { const last = keep.get('last', ''); bag = all; for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag.at(-1) === last) bag.unshift(bag.pop()); }
+  const k = bag.pop(); keep.set('bag', bag); keep.set('last', k); return k; }
+function epicStart(name) {
+  if (!fx) return; name ??= nextScene(); const S = SCENES[name]; Object.assign(epic, { on: true, t: 0, out: 1, end: S.time, scene: S, s: {}, parts: [], quads: [], dust: [], lit: [], dim: 0, rise: 0, line: 0, eyes: [0, 0, 0], look: 1, mark: null, shake: 0, hot: S.hot, unit: 80 * U(), p0: [...die.p], q0: [...die.q], leaving: false });
+  mode = 'epic'; die.v = [0, 0, 0]; die.w = [0, 0, 0]; shown = won = 20; clearTimeout(hint); say([20, S.title], true); wake(); }
+function epicStep(dt) {
+  const e = epic; e.t += dt; e.parts = []; e.quads = []; e.lit = []; const p = die.p, q = die.q; if (e.leaving) e.out = Math.max(0, e.out - dt / 0.35);
+  e.scene.run(e.t, dt, e.s); if (e.leaving) { die.p = p; die.q = q; } blow(dt); e.shake *= Math.exp(-dt * 6.5);
+  canvas.style.transform = e.shake > 0.4 && !calm.matches ? `translate3d(${(rand(-1, 1) * e.shake * 0.6).toFixed(1)}px,${(rand(-1, 1) * e.shake * 0.6).toFixed(1)}px,0) scale(${(1 + e.shake * 0.0035).toFixed(4)})` : '';
+  if (e.t >= e.end || !e.out) { e.on = false; e.mark = null; e.hot = [0.86, 0.93, 1]; e.parts = []; e.quads = []; e.dust = []; canvas.style.transform = ''; if (!e.leaving) { mode = 'rest'; die.p = [e.x, e.y, die.r * H]; die.q = UPRIGHT; } } }
+// a long press on the plate shows a scene without a 20
+let press = 0; for (const kind of ['pointerup', 'pointerleave', 'pointercancel']) plate.addEventListener(kind, () => clearTimeout(press));
+plate.addEventListener('pointerdown', () => { unlock(); clearTimeout(press); press = setTimeout(() => { if (mode === 'rest') { pick = 1; epicStart(); } }, 550); }); plate.addEventListener('contextmenu', e => e.preventDefault());
 if (!gl) say('Qui il 3D non \u00E8 disponibile');
 else {
   say(HINT); tellPast(); die.q = facing(20, -0.22); die.p = [0, 0, die.r * H];
@@ -478,8 +820,13 @@ else {
   try { build(); } catch (e) { console.error(e); say('Qui il 3D non \u00E8 disponibile'); }
   addEventListener('resize', fit); document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); }); fit();
 }
+// a copy on the phone, for when there is no network. If a newer box arrives before the first throw, it comes at once
+const helper = navigator.serviceWorker; if (helper) {
+  helper.register('sw.js').catch(() => {});
+  helper.addEventListener('message', e => { if (e.data !== 'new' || mode !== 'rest' || lately.length || hand.id !== null) return; try { if (sessionStorage.fresh) return; sessionStorage.fresh = 1; } catch { return; } location.reload(); });
+  helper.startMessages?.(); helper.controller?.postMessage('news?');
 }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // a copy on the phone, for when there is no network
+}
 </script>
 </body>
 </html>

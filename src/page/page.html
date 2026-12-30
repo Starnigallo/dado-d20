@@ -2,8 +2,8 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<title>Scatola dei dadi</title>
-<meta name="claude:search" content="Una scatola di legno di rovere in 3D realistico che riempie tutto lo schermo, con dentro uno o due dadi ombra di resina nera e numeri bianchi. Si sceglie tra d4, d6, d8, d10, d12 e d20, e si possono tirare due dadi insieme, anche diversi: dice il numero di ognuno e la somma. Si lanciano con il dito: rotolano, si urtano e sbattono sulle pareti, con suoni registrati dal vero. Con un 20 critico su un d20 si anima una scena epica, ogni volta diversa: drago, orco, goblin, mago, guerriero, fulmini o pioggia di spade. Con un 1, il fallimento critico, ne parte una disastrosa: mimic, Morte con la falce, kraken, botola, gallina, spada spezzata. Un dice roller per giochi di ruolo e da tavolo.">
+<title>Dado giochi di ruolo</title>
+<meta name="claude:search" content="Una scatola di legno di rovere in 3D realistico che riempie tutto lo schermo, con dentro uno o due dadi ombra di resina nera e numeri bianchi. Si sceglie tra d4, d6, d8, d10, d12 e d20, in 11 stili (cyberpunk, vampiri, fantasy, abissi, steampunk, elfi, necromanti, ghiaccio, inferno, cosmo), e si possono tirare due dadi insieme, anche diversi: dice il numero di ognuno e la somma. Si lanciano con il dito: rotolano, si urtano e sbattono sulle pareti, con suoni registrati dal vero. Con un 20 critico su un d20 si anima una scena epica, ogni volta diversa: drago, orco, goblin, mago, guerriero, fulmini o pioggia di spade. Con un 1, il fallimento critico, ne parte una disastrosa: mimic, Morte con la falce, kraken, botola, gallina, spada spezzata. Un dice roller per giochi di ruolo e da tavolo.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3a2413">
 <style>
@@ -34,6 +34,10 @@ canvas.held{cursor:grabbing}
 #tray .many button{height:44px}
 #tray button[aria-checked=true]{color:#fff;background:linear-gradient(#5b3a1d,#744a25);box-shadow:inset 0 1px 0 #c79a63,0 0 0 1px #050506}
 #tray button:focus-visible,#bag:focus-visible{outline:2px solid #dfe3ea;outline-offset:2px;border-radius:8px}
+#tray .looks{grid-auto-columns:80px;margin:0 -12px;padding:2px 12px;overflow-x:auto;overscroll-behavior:contain;touch-action:pan-x;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#tray .looks::-webkit-scrollbar{display:none}
+#tray .looks button{height:82px;font-size:11px;touch-action:pan-x}
+#tray .looks i{width:58px;height:54px;border-radius:5px;background:url(data:image/webp;base64,@LOOKS@) 0 50%/auto 58px}
 #tray [hidden]{display:none}
 @media (max-width:359px){#plate{min-width:92px;padding:0 15px;font-size:11.5px}#front{gap:4px}}
 #sound{justify-self:end;width:44px;height:44px;padding:11px;border:0;background:none;color:inherit;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 1px 1px #000)}
@@ -58,6 +62,7 @@ canvas.held{cursor:grabbing}
   <div class="many" role="radiogroup" aria-label="Quanti dadi"><button type="button" role="radio" data-many="1">1 dado</button><button type="button" role="radio" data-many="2">2 dadi</button></div>
   <div class="row" role="radiogroup" aria-label="Primo dado"></div>
   <div class="row" role="radiogroup" aria-label="Secondo dado"></div>
+  <div class="looks" role="radiogroup" aria-label="Stile dei dadi"></div>
 </div>
 <script id="oak" type="x-shader/x-fragment">@OAK@</script>
 <script id="shader" type="x-shader/x-fragment">@SHADER@</script>
@@ -68,17 +73,22 @@ canvas.held{cursor:grabbing}
 <script>
 {
 @PHYSICS@
-// THE NUMBERS. The outlines of Cinzel's figures, 1000 high, with their left edge, right edge and width
-const FIGURES = @DIGITS@, WIDTHS = @WIDTHS@;
+// THE LOOKS. Each has its number in skins.glsl, in this order. font: whose figures it has. wide, high: how large they are. fat: how much thicker their strokes are drawn
+const STYLES = [
+  { id: 'ombra', name: 'Ombra', font: 'cinzel' }, { id: 'cyberpunk', name: 'Cyberpunk', font: 'oxanium' }, { id: 'vampiri', name: 'Vampiri', font: 'new-rocker', high: 1.08 }, { id: 'fantasy', name: 'Fantasy', font: 'cinzel' },
+  { id: 'abissi', name: 'Abissi', font: 'creepster', wide: 1.12, high: 1.06 }, { id: 'steampunk', name: 'Steampunk', font: 'rye' }, { id: 'elfi', name: 'Elfi', font: 'emilys-candy', high: 1.06, fat: 46 }, { id: 'necromanti', name: 'Necromanti', font: 'metal-mania', wide: 1.10, high: 1.08 },
+  { id: 'ghiaccio', name: 'Ghiaccio', font: 'iceberg', wide: 1.08, high: 1.02, fat: 40 }, { id: 'inferno', name: 'Inferno', font: 'pirata-one', wide: 1.22, high: 1.12 }, { id: 'cosmo', name: 'Cosmo', font: 'audiowide', wide: 0.72, high: 0.94 }];
+// THE NUMBERS. The outlines of the figures of each font, 1000 high, with their left edge, right edge and width
+const FONTS = @FIGURES@;
 const cellOf = kind => kind.n === 4 ? 0.62 : 1;   // how much smaller a face is drawn in its square
 const S = 192, REACH = 24;   // each number has a square of S pixels. The picture holds the distance to the rim of the number, up to REACH pixels
-function numbers(kind) {
-  const w = S * 5, h = S * 4, c = document.createElement('canvas'), sides = kind.n, tall = kind.mark * S * cellOf(kind) / 1000; c.width = w; c.height = h;
-  const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff';
+function numbers(kind, look) {
+  const { figures: FIGURES, widths: WIDTHS } = FONTS[look.font], { wide = 1, high = 1, fat = 0 } = look, w = S * 5, h = S * 4, c = document.createElement('canvas'), sides = kind.n, tall = kind.mark * S * cellOf(kind) / 1000; c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = g.strokeStyle = '#fff'; g.lineJoin = 'round';
   const write = (m, X, Y, [ux, uy], down) => {   // the number m with its middle at X, Y, and its top towards ux, uy
     const marks = [...String(m)].map(Number), k = tall * (marks.length > 1 && sides !== 20 ? 0.86 : 1), first = WIDTHS[marks[0]][0], last = WIDTHS[marks.at(-1)], all = marks.reduce((s, d) => s + WIDTHS[d][2], 0) - first - (last[2] - last[1]); let x = -first - all / 2;
-    const [a, b] = sides === 4 ? [k * 0.78, k * 1.45] : [k, k], at = (dx, dy) => g.setTransform(-uy * a, ux * a, ux * b, uy * b, X - uy * dx * a + ux * (dy * b - down), Y + ux * dx * a + uy * (dy * b - down));   // the faces of a d4 are so steep that from above its numbers look flat: they are drawn taller
-    for (const d of marks) { at(x, -500); g.fill(new Path2D(FIGURES[d])); x += WIDTHS[d][2]; } if (sides > 9 && (m === 6 || m === 9)) { at(0, -500); g.fillRect(-330, -250, 660, 95); } };   // the line that tells a 6 from a 9
+    const [a, b] = (sides === 4 ? [k * 0.78, k * 1.45] : [k, k]).map((v, i) => v * (i ? high : wide)), at = (dx, dy) => g.setTransform(-uy * a, ux * a, ux * b, uy * b, X - uy * dx * a + ux * (dy * b - down), Y + ux * dx * a + uy * (dy * b - down));   // the faces of a d4 are so steep that from above its numbers look flat: they are drawn taller
+    for (const d of marks) { at(x, -500); const p = new Path2D(FIGURES[d]); g.fill(p); if (fat) { g.lineWidth = fat; g.stroke(p); } x += WIDTHS[d][2]; } if (sides > 9 && (m === 6 || m === 9)) { at(0, -500); g.fillRect(-330, -250, 660, 95); } };   // the line that tells a 6 from a 9
   for (let i = 0; i < sides; i++) { const X = (i % 5 + 0.5) * S, Y = (Math.floor(i / 5) + 0.5) * S;
     if (sides === 4) for (const j of kind.FACES[i]) { const dx = dot(kind.V[j], kind.RIGHT[i]), dy = dot(kind.V[j], kind.UP[i]), l = Math.hypot(dx, dy), far = 0.45 * S * cellOf(kind); write(j + 1, X + dx / l * far, Y - dy / l * far, [dx / l, -dy / l], 0); }
     else write(i + 1, X, Y, [0, -1], sides === 20 ? (i < 9 ? 0.066 : 0.092) * S : sides === 8 ? 0.07 * S : -kind.low[i] * 0.45 * S); }
@@ -96,27 +106,29 @@ function numbers(kind) {
 // THE DRAWING
 const $ = id => document.getElementById(id), canvas = $('box'), plate = $('plate'), gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
 const say = (text, big) => { plate.className = big ? 'sum' : ''; const s = document.createElement('span'), [n, word] = [].concat(text); s.textContent = n; if (word) { const w = document.createElement('small'); w.textContent = word; s.append(w); } plate.replaceChildren(s); };
-let at = {}, ready = false, main = null, oak = null, grain = '';
-function program(name, place) {
+let at = {}, ready = false, style = 0, looks = [], main = null, oak = null, grain = '';
+function program(name, place, look = 0) {
   const shader = (kind, text) => { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); return s; }, p = gl.createProgram(), where = {};
-  const words = $(name).textContent.trim();
+  const words = $(name).textContent.trim().replace('#define STYLE 0', '#define STYLE ' + look);
   gl.attachShader(p, shader(gl.VERTEX_SHADER, place ? $(place).textContent.trim() : '#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;gl_Position=vec4(p,0,1);}')); const f = shader(gl.FRAGMENT_SHADER, words); gl.attachShader(p, f); gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(f) || gl.getProgramInfoLog(p));
   for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const u = gl.getActiveUniform(p, i).name; where[u] = gl.getUniformLocation(p, u); }
   return { p, where };
 }
+function put(n) {   // the program that draws the dice in this look. It is made when it is first needed
+  const p = looks[n] ??= program('shader', null, n); main = p; style = n; gl.useProgram(p.p); for (const [name, unit] of [['uNum', 0], ['uOak', 1], ['uFigA', 2], ['uFigB', 3], ['uMark', 4], ['uNum2', 7]]) gl.uniform1i(p.where[name], unit); dealt = ''; }
 function build() {
-  oak = { ...program('oak'), picture: gl.createTexture(), frame: gl.createFramebuffer() }; main = program('shader'); grain = '';
+  oak = { ...program('oak'), picture: gl.createTexture(), frame: gl.createFramebuffer() }; looks = []; grain = '';
   written = {}; const soft = (low) => { for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, low], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); };
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, oak.picture); soft(gl.LINEAR_MIPMAP_LINEAR);
-  gl.useProgram(main.p); gl.uniform1i(main.where.uNum, 0); gl.uniform1i(main.where.uNum2, 7); gl.uniform1i(main.where.uOak, 1); dealt = '';
+  put(style);
   ready = true; buildEpic();
 }
 let written = {}, dealt = '';   // the pictures of the numbers that were needed so far, and the dice that the graphics card knows
 function deal(list) {   // tells the graphics card what the dice look like
   const key = list.map(d => d.kind.n).join(); if (key === dealt) return; dealt = key; const u = main.where, put = (name, k, v) => gl.uniform3fv(u[name + '[0]'], new Float32Array(v.flat())), pad = (v, n) => [...v, ...Array(n - v.length).fill([0, 0, 0])];
   const k = [0, 1].map(i => (list[i] ?? list[0]).kind), pairs = kind => kind.open ? 4 : kind.n / 2; put('uN', 0, k.flatMap(x => pad(x.N.slice(0, pairs(x)), 10))); put('uX', 0, k.flatMap(x => pad(x.RIGHT, 20))); put('uY', 0, k.flatMap(x => pad(x.UP, 20))); gl.uniform4fv(u['uK[0]'], k.flatMap(x => [pairs(x), x.n, x.H, +x.open])); gl.uniform1fv(u['uCell[0]'], k.map(cellOf));
-  k.forEach((x, i) => { gl.activeTexture(i ? gl.TEXTURE7 : gl.TEXTURE0); if (written[x.n]) return gl.bindTexture(gl.TEXTURE_2D, written[x.n]); const { w, h, data } = numbers(x); gl.bindTexture(gl.TEXTURE_2D, written[x.n] = gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, data); for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v); }); }
+  k.forEach((x, i) => { gl.activeTexture(i ? gl.TEXTURE7 : gl.TEXTURE0); const look = STYLES[style], own = [x.n, look.font, look.fat].join(); if (written[own]) return gl.bindTexture(gl.TEXTURE_2D, written[own]); const { w, h, data } = numbers(x, look); gl.bindTexture(gl.TEXTURE_2D, written[own] = gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, data); for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v); }); }
 function place(w, h) { gl.viewport(0, 0, w, h); gl.uniform2f(at.uSize, w, h); gl.uniform2f(at.uMid, ...mid); gl.uniform2f(at.uHalf, ...half); gl.uniform1f(at.uPx, innerWidth / w); gl.uniform1f(at.uDist, dist); gl.uniform1f(at.uDeep, deep); gl.uniform1f(at.uA, base); }
 function shine() { gl.uniform1i(at.uOak, 1); gl.uniform1f(at.uCold, Math.max(...dice.map(d => d.cold)) * epic.red); gl.uniform3f(at.uLamp, -0.75 * half[0] - 80, 0.55 * half[1] + 60, deep + 1.15 * Math.max(...half) + 330); tellMain(); }   // the lamp and the lights of a scene
 function saw() {   // the wood does not move: its boards are drawn once for each size of the screen
@@ -232,11 +244,17 @@ const ART = { 4: 'M12 3 22 20H2zM12 3v0', 6: 'M4 7.5 12 3l8 4.5v9L12 21l-8-4.5zM
 const drawn = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'die'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ART[n]); s.append(p); return s; };
 const bag = $('bag'), tray = $('tray'), rows = [...tray.querySelectorAll('.row')], opens = () => tray.classList.contains('open');
 function tellBag(list) { const box = document.createElement('span'); box.append(...list.map(drawn)); bag.replaceChildren(box, called(list)); bag.classList.toggle('two', list.length > 1); bag.setAttribute('aria-label', 'Scegli i dadi. Ora: ' + called(list)); for (const b of tray.querySelectorAll('[data-many]')) b.setAttribute('aria-checked', +b.dataset.many === list.length); rows[1].hidden = list.length < 2; rows.forEach((row, i) => [...row.children].forEach(b => b.setAttribute('aria-checked', +b.dataset.sides === list[i]))); }
-function openTray(on) { if (on === opens()) return; tray.classList.toggle('open', on); bag.setAttribute('aria-expanded', on); sfx('press'); }
+const strip = tray.querySelector('.looks');
+strip.append(...STYLES.map((s, i) => { const b = document.createElement('button'), pic = document.createElement('i'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.look = s.id; pic.style.backgroundPositionX = -58 * i + 'px'; b.append(pic, s.name); b.addEventListener('click', () => { dress(i); reveal('smooth'); }); return b; }));
+function tellLook() { [...strip.children].forEach((b, i) => b.setAttribute('aria-checked', i === style)); }
+function reveal(behavior) { const b = strip.children[style]; strip.scrollTo({ left: b.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2, behavior: calm.matches ? 'auto' : behavior }); }   // the chosen look comes to the middle of the row
+function openTray(on) { if (on === opens()) return; if (on) reveal('auto'); tray.classList.toggle('open', on); bag.setAttribute('aria-expanded', on); sfx('press'); }
 function setDice(list) {   // these dice fall into the box, each with its highest number on top
   dice = list.map(make); die = dice[0]; shown = null; thrown = false; const apart = dice.length > 1; for (const d of dice) d.r = sized(d);
   dice.forEach((d, i) => { d.p = [apart ? (i ? 1 : -1) * (dice[0].r + dice[1].r) * 0.56 : 0, 0, d.r * d.kind.H]; d.q = facing(d.kind.n, -0.22 + 0.5 * i, d.kind); d.drop = calm.matches ? 0 : 0.42 + 0.07 * i; if (d.drop) d.p[2] += (d.drop - 0.14) ** 2 * d.r * 42; });
   if (mode !== 'shut') { mode = 'drop'; plate.classList.remove('off'); clearTimeout(hint); say(HINT()); } wake(); }
+function dress(n) {   // the dice take another look, where they are
+  if (n === style || !STYLES[n]) return; style = n; keep.set('style', STYLES[n].id); sfx('pick'); if (ready) try { put(n); } catch (e) { console.error(e); put(0); } tellLook(); wake(); }
 function choose(list) { if (!valid(list)) return; keep.set('dice', list); tellBag(list); sfx('pick'); if (mode === 'rest' && !epic.on || mode === 'drop') setDice(list); else wanted = list; }
 const picked = () => wanted ?? dice.map(d => d.kind.n);
 rows.forEach((row, i) => row.append(...SIDES.map(n => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.sides = n; b.append(drawn(n), 'd' + n); b.addEventListener('click', () => { const l = [...picked()]; l[i] = n; choose(l); }); return b; })));
@@ -270,7 +288,7 @@ plate.addEventListener('pointerdown', () => { sfx('press'); const star = dice.fi
 /*DEV*/
 if (!gl) say('Qui il 3D non \u00E8 disponibile');
 else {
-  const first = keep.get('dice', [20]), list = valid(first) ? first : [20]; tellPast(); tellBag(list); setDice(list); mode = 'rest'; for (const d of dice) { d.drop = 0; d.p[2] = d.r * d.kind.H; }
+  style = Math.max(STYLES.findIndex(s => s.id === keep.get('style', '')), 0); tellLook(); const first = keep.get('dice', [20]), list = valid(first) ? first : [20]; tellPast(); tellBag(list); setDice(list); mode = 'rest'; for (const d of dice) { d.drop = 0; d.p[2] = d.r * d.kind.H; }
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; }); canvas.addEventListener('webglcontextrestored', () => { build(); wake(); });
   try { build(); } catch (e) { console.error(e); say('Qui il 3D non \u00E8 disponibile'); }
   if (ready) shut();

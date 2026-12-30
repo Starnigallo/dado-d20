@@ -151,6 +151,7 @@ vec3 inside(vec3 p, vec3 n, vec3 v) {   // the bottom and the walls
 }
 
 // ---- the die ----
+@SKINS@
 vec3 resin(int i, vec3 p, vec3 b, int f, vec3 v) {
   vec3 m = vec3(0.), F = face(i, f), X = uX[i * 20 + f], Y = uY[i * 20 + f]; float H = uK[i].z; int count = int(uK[i].x); bool open = uK[i].w > .5; mat3 R = uR[i];
   for (int k = 0; k < 10; k++) { if (k >= count) break; float s = dot(uN[i * 10 + k], b); m += uN[i * 10 + k] * (smoothstep(.044, 0., H - s) - (open ? 0. : smoothstep(.044, 0., H + s))); }   // round edges and corners
@@ -166,6 +167,21 @@ vec3 resin(int i, vec3 p, vec3 b, int f, vec3 v) {
   float occ = mix(.30, 1., smoothstep(-.75, .55, n.z)) * mix(.45, 1., smoothstep(0., uB[i], p.z));
   vec3 r = reflect(-v, n); if (dot(r, R * F) < 0.) r = reflect(r, n);
   float fr = .055 + .8 * pow(1. - nv, 5.);
+#if STYLE > 0
+  Spot o; o.b = b; o.deep = b + float(i) * 3.7 + refract(-v, R * m, .66) * R * .30; o.uv = uv; o.f = float(f) + float(i) * 23.; o.sd = sd; o.px = uPx / uB[i] * .75; o.ed = 9.; vec3 E = X;
+  for (int k = 0; k < 10; k++) { if (k >= count) break; vec3 N = uN[i * 10 + k]; float s = dot(N, b); if (!open && s < 0.) { N = -N; s = -s; } float g = dot(N, F); if (abs(g) > .999) continue; float e = (H - s) / sqrt(1. - g * g); if (e < o.ed) { o.ed = e; E = N; } }
+  o.along = dot(b, normalize(cross(F, E))); Skin k = skin(o); float back = mix(1., mix(.60, 1.08, open ? smoothstep(.12, .24, dot(b, uWin[i])) : step(.999, dot(F, uWin[i]))), uState[i].z);   // the numbers that were not thrown step back
+  n = normalize(R * normalize(cut + (X * k.slope.x + Y * k.slope.y) * (1. - ink))); nl = max(dot(n, l), 0.); r = reflect(-v, n); if (dot(r, R * F) < 0.) r = reflect(r, n);
+  vec3 body = mix(k.base, k.ink, ink); float metal = mix(k.metal, k.inkMetal, ink), rough = mix(mix(k.rough, .22, bent), .30, ink); vec3 hv = normalize(l + v), see = around(p, r, rough);
+  float glint = pow(max(dot(n, hv), 0.), mix(90., 14., rough));
+  body = mix(body, vec3(.80, .035, .03), ink * uState[i].y * (STYLE == 2 ? 0. : .95));   // red numbers would not be seen on red glass
+  vec3 q = body * MOON * (nl * lit * .95 + .27 * occ) * (1. - .62 * metal) + body * metal * (see * 1.55 * occ + MOON * lit * glint * .75 + .05 * occ);
+  q += body * fires(p, n, .30) * .8; q = q * (1. - .55 * seam * (1. - k.halo));
+  float up2 = smoothstep(-.1, .45, r.z); q += (see * mix(.24, 1.1, up2 * bent) + around(p, r, .5) * mix(.26, .45, up2)) * fr * mix(.5, 1., occ) * k.gloss * (1. - .45 * ink) * (1. - metal) + MOON * lit * glint * .016 * k.gloss * (1. - ink);
+  vec3 glow = mix(k.light, vec3(1., .05, .03) * max(k.light.r, max(k.light.g, k.light.b)), uState[i].y); q *= mix(1., back, ink);
+  q += k.glow * (1. - ink) * (1. - .35 * uDim) + glow * ink * back * mix(.75, 1., smoothstep(.0, .02, sd)) + glow * k.halo * back * (1. - ink) * exp(min(sd, 0.) / .030) * smoothstep(-.115, -.06, sd) + uHotC * uState[i].x * .85 * ink;
+  return q;
+#else
   // smoke in the resin, seen through its face: thin veils where 2 currents meet
   vec3 in3 = b + float(i) * 3.7 + refract(-v, R * m, .66) * R * .30; vec2 drift = vec2(fbm(in3.xy * 1.5 + in3.z * 1.1), fbm(in3.yz * 1.5 + 9.));
   float s1 = fbm(in3.xy * 1.7 + in3.zx * 1.2 + drift * 2.6), veil = pow(1. - abs(2. * s1 - .94), 7.), haze = smoothstep(.40, .74, fbm(in3.zy * 1.3 + drift * 1.8 + 4.));
@@ -181,6 +197,7 @@ vec3 resin(int i, vec3 p, vec3 b, int f, vec3 v) {
   float up = smoothstep(-.1, .45, r.z);   // the boards under it show less than the lamp over it
   c += (gleam * mix(.20, mix(.34, 1.1, up), bent) + shine * mix(.26, .45, up)) * fr * mix(.5, 1., occ) * (1. - .45 * ink);
   return c;
+#endif
 }
 
 // ---- the rim ----

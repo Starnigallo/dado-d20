@@ -1,6 +1,6 @@
-# Dado d20
+# Dado giochi di ruolo
 
-Una scatola di rovere a tutto schermo con dentro uno o due dadi ombra: li prendi con il dito e li lanci. Con il pulsante in basso a sinistra scegli tra d4, d6, d8, d10, d12 e d20, anche due diversi: la targhetta dice la somma e il numero di ognuno. Quando su un d20 esce un 20 parte una scena epica, quando esce un 1 una disastrosa: ogni volta diversa, e tutte con i loro suoni.
+Una scatola di rovere a tutto schermo con dentro uno o due dadi ombra: li prendi con il dito e li lanci. Con il pulsante in basso a sinistra scegli tra d4, d6, d8, d10, d12 e d20, anche due diversi: la targhetta dice la somma e il numero di ognuno. Nello stesso pannello si sceglie lo stile dei dadi, tra 11: ombra, cyberpunk, vampiri, fantasy, abissi, steampunk, elfi, necromanti, ghiaccio, inferno e cosmo. Quando su un d20 esce un 20 parte una scena epica, quando esce un 1 una disastrosa: ogni volta diversa, e tutte con i loro suoni.
 
 **App:** https://starnigallo.github.io/dado-d20/
 
@@ -19,6 +19,8 @@ Su iPhone: aprila in Safari, poi Condividi → Aggiungi alla schermata Home. Dop
 | Scatola, dado e luci, calcolati per raggi in WebGL2 | `src/page/shader.glsl`, `src/page/light.glsl`, `src/page/oak.glsl` |
 | Scintille, fuoco, fumo e ciò che passa davanti al dado | `src/page/sparks.glsl` |
 | Le forme dei dadi, il lancio, gli urti e il rotolamento | `src/page/physics.js` |
+| Gli stili dei dadi: colori, disegni e luci in `skins.glsl`, nomi e caratteri in `STYLES` di `page.html` | `src/page/skins.glsl` |
+| Le cifre di ogni stile (caratteri con licenza SIL Open Font), scritte da `src/fonts/pack.py` | `src/page/numbers.json` |
 | Le sette scene del 20, e come si svolge una scena | `src/page/epic.js` |
 | Le sei scene dell'1 | `src/page/fumble.js` |
 | Il coperchio, che si apre con un tocco | `src/page/lid.js` |
@@ -49,6 +51,7 @@ git commit -am "Cosa è cambiato" && git push
 sh src/online.sh                            # la mette online
 ```
 
+- **Nuovo stile:** si aggiungono una voce in fondo a `STYLES` e un ramo `#elif STYLE == n` in `skins.glsl`, poi `python3 src/looks.py` rifà le figurine del pannello.
 - **Nuova scena:** si aggiunge una voce a `SCENES`, in `epic.js` per un 20 o in `fumble.js` per un 1 (con `n: 1`), con titolo, durata e una funzione `run(t, dt, s)` che dice dov'è ogni cosa al tempo `t`. I suoni si chiamano con `once('chiave', t, quando, () => sfx('nome'))`.
 - **Nuovo suono:** si aggiunge la registrazione a `sources.json` e una riga a `sounds()` in `pack.py`, si lancia `python3 src/sounds/pack.py` (servono ffmpeg e numpy), poi si aggiunge una voce a `NOISES` in `sounds.js` e il suo posto a `PLACE` in `src/tests/sounds.py`, poi `python3 src/tests/sounds.py --set` ne calcola il volume per l'altoparlante di un telefono.
 - **Nuova figura:** si scolpisce in `src/figures/`, si aggiungono i suoi pezzi all'elenco in `pack.py` e si lancia `sh src/figures/carve.sh`. Servono g++ e Python con numpy, scipy e opencv.

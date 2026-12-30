@@ -1,6 +1,6 @@
 {
-  "name": "Dado d20",
-  "short_name": "Dado d20",
+  "name": "Dado giochi di ruolo",
+  "short_name": "Dado giochi di ruolo",
   "lang": "it",
   "start_url": "./",
   "scope": "./",

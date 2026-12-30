@@ -6,7 +6,7 @@ check = Checks(); site = Site(SRC / "dev"); size = (320, 600)
 plate = lambda g: g.evaluate("document.getElementById('plate').textContent"); state = lambda g: g.evaluate("[__d20.mode, iphone.heard, __d20.missed]"); waits = lambda g: g.evaluate("document.getElementById('sound').classList.contains('wait')")
 def still(g): g.wait_for_function("['rest', 'epic'].includes(__d20.mode)", timeout=180000); g.evaluate("() => { if (__d20.epic.on) __d20.epic.t = __d20.epic.end; }"); g.wait_for_function("!__d20.epic.on && __d20.mode === 'rest'", timeout=60000)   # a 1 or a 20 brings a scene: on to its end
 def start(c, errors, before=""):
-    g = opened(c, site, errors=errors); ready(g, False); g.evaluate("() => { window.played = []; for (const k in __d20.NOISES) { const f = __d20.NOISES[k]; __d20.NOISES[k] = (...a) => { played.push(k); return f(...a); }; } }"); before and g.evaluate(before); return g, Finger(c, g)
+    g = opened(c, site, errors=errors); ready(g, False); g.evaluate("__d20.reel"); g.evaluate("() => { window.played = []; for (const k in __d20.NOISES) { const f = __d20.NOISES[k]; __d20.NOISES[k] = (...a) => { played.push(k); return f(...a); }; } }"); before and g.evaluate(before); return g, Finger(c, g)
 tap = lambda f, x=160, y=300, long=0.07: (f.down(x, y), time.sleep(long), f.up())
 errors = []
 

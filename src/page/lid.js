@@ -1,8 +1,8 @@
 // THE LID. An iPhone lets a page be heard only after a real tap, and a throw is none: the finger goes farther than 45 points. So the box is shut when the page opens, and a tap opens it. With the sound off it is open from the start
 const cover = { on: false, t: -1, down: null, go: null };   // t: for how many seconds it has been opening
-function shut() { if (!loud || !ready) return say(HINT); cover.on = true; mode = 'shut'; say('Tocca per aprire'); }
+function shut() { if (!loud || !ready) return say(HINT()); cover.on = true; mode = 'shut'; say('Tocca per aprire'); }
 function openBox() {
-  if (mode !== 'shut') return; mode = 'rest'; say(HINT);
+  if (mode !== 'shut') return; mode = 'rest'; say(HINT());
   cover.go = () => {   // it waits a moment for the phone to wake its loudspeaker, so that the lid is heard from the start
     if (cover.t >= 0) return; cover.t = 0; cover.go = null; if (calm.matches) cover.on = false; sfx('unlatch'); sfx('creak', 1, 0.85); sfx('rumble', 0.8, 0.9); wake(); };
   if (alive() || !loud) cover.go(); else setTimeout(() => cover.go?.(), 450);

@@ -2,40 +2,49 @@
 precision highp float;
 out vec4 O;
 @LIGHT@
-uniform float uA, uHot, uRed;   // the die's radius, the light of a 20, and the red of the numbers on a 1
-uniform vec3 uC;
-uniform vec2 uPick;   // the face that has won, and how much the others step back
-uniform mat3 uR;
-uniform sampler2D uNum;
+uniform float uA;   // the measure of the box: the radius of a d20 that lies in it alone
+// the dice: 1 or 2, of any kind
+uniform int uDice;
+uniform vec3 uC[2], uWin[2];   // the middle of each, and what points up in it when its number is the one thrown
+uniform float uB[2];   // its radius
+uniform mat3 uR[2];
+uniform vec4 uK[2], uState[2];   // uK: how many pairs of faces, how many faces, how far they are from the middle, and whether the faces have no opposite, as on a d4. uState: the light of a 20, the red of the numbers on a 1, how much the other numbers step back, the light of a 1
+uniform float uCell[2];   // how much of a face its picture holds
+uniform vec3 uN[20], uX[40], uY[40];   // the faces of each. Number n and the last but n are opposite. Right and up on each face, as its number is read
+uniform sampler2D uNum, uNum2;
 // what happens in a scene: figures that rise out of the bottom of the box, marks on the wood, and a hole in it
 uniform sampler2D uFigA, uFigB, uMark;
 uniform vec3 uFig, uHotC, uMarkC, uHoleC;   // uFig: the height of a figure in px, how deep it still stands in the wood, and the light along the line where it comes out
 uniform vec4 uMarkAt, uMarkHow, uHole, uHoleHow;   // the middle, half size and progress of the marks. How they turn, how much they burn, how long they glow. A hole: its middle and half size. Whether it is water (1) or a pit (2), how far it is open, its time, and its waves or its depth
-const float H = 0.7946544722917662;
-const vec3 N[10] = vec3[10](@N@);   // the faces 1 to 10. Number n and 21 - n are opposite
-const vec3 X[20] = vec3[20](@X@);   // right and up on each face, as its number is read
-const vec3 Y[20] = vec3[20](@Y@);
 
 float fbm(vec2 p) { float s = 0., a = .5; for (int i = 0; i < 4; i++) { s += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= .5; } return s; }
 
-// ---- the die as 10 slabs, in its own space with radius 1 ----
-void slabs(vec3 o, vec3 d, out float n, out float f, out int face) {
-  n = -1e9; f = 1e9; face = 0;
+// ---- a die as slabs, in its own space with radius 1 ----
+vec3 face(int i, int f) { int c = int(uK[i].x); return f < c ? uN[i * 10 + f] : -uN[i * 10 + int(uK[i].y) - 1 - f]; }
+void slabs(int i, vec3 o, vec3 d, out float n, out float f, out int side) {
+  n = -1e9; f = 1e9; side = 0; int c = int(uK[i].x), all = int(uK[i].y); float H = uK[i].z; bool open = uK[i].w > .5;
   for (int k = 0; k < 10; k++) {
-    float a = dot(N[k], o), b = dot(N[k], d); b = abs(b) < 1e-6 ? 1e-6 : b;
+    if (k >= c) break;
+    vec3 N = uN[i * 10 + k]; float a = dot(N, o), b = dot(N, d); b = abs(b) < 1e-6 ? 1e-6 : b;
+    if (open) { float t = (H - a) / b; if (b > 0.) f = min(f, t); else if (t > n) { n = t; side = k; } continue; }
     float s = sign(b), t = (-H * s - a) / b;
-    if (t > n) { n = t; face = b < 0. ? k : 19 - k; }
+    if (t > n) { n = t; side = b < 0. ? k : all - 1 - k; }
     f = min(f, (H * s - a) / b);
   }
 }
-float outside(vec3 p) { float m = 0.; for (int k = 0; k < 10; k++) m = max(m, abs(dot(N[k], p))); return m - H; }
-// what the die leaves of a light of some size: 0 in its shadow, 1 far from it
-float past(vec3 p, vec3 l, float wide) {
-  vec3 c = uC - p; float g = dot(c, l), far = uA * 1.06 + wide * 1.26 * max(g + uA, 0.); if (g < -uA || dot(c, c) - g * g > far * far) return 1.;
-  vec3 o = (p - uC) * uR / uA, d = l * uR; float n, f; int i; slabs(o, d, n, f, i);
-  if (f < 0.) return 1.;
-  float t = max((n + f) * .5, 0.), w = wide * t + .012;
-  return smoothstep(-w, w, outside(o + d * t));
+float outside(int i, vec3 p) { float m = -1.; int c = int(uK[i].x); bool open = uK[i].w > .5; for (int k = 0; k < 10; k++) { if (k >= c) break; float a = dot(uN[i * 10 + k], p); m = max(m, open ? a : abs(a)); } return m - uK[i].z; }
+// what the dice leave of a light of some size: 0 in their shadow, 1 far from it. A die throws none on itself: own is its number
+float past(vec3 p, vec3 l, float wide, int own) {
+  float lit = 1.;
+  for (int i = 0; i < 2; i++) {
+    if (i >= uDice) break; if (i == own) continue;
+    float A = uB[i]; vec3 c = uC[i] - p; float g = dot(c, l), far = A * 1.06 + wide * 1.26 * max(g + A, 0.); if (g < -A || dot(c, c) - g * g > far * far) continue;
+    vec3 o = (p - uC[i]) * uR[i] / A, d = l * uR[i]; float n, f; int side; slabs(i, o, d, n, f, side);
+    if (f < 0.) continue;
+    float t = max((n + f) * .5, 0.), w = wide * t + .012;
+    lit *= smoothstep(-w, w, outside(i, o + d * t));
+  }
+  return lit;
 }
 // what the rim of the box leaves of it
 float sill(vec3 p, vec3 l, float wide) { float t = max(uDeep - p.z, 0.) / l.z, w = wide * t + 1.5; vec2 q = uHalf - abs(p.xy + l.xy * t); return smoothstep(-w, w, min(q.x, q.y)); }
@@ -58,7 +67,7 @@ vec3 around(vec3 o, vec3 d, float rough) {
   float t = min(side.x, side.y); vec3 n = side.x < side.y ? vec3(-sign(d.x), 0, 0) : vec3(0, -sign(d.y), 0);
   if (d.z < 0.) { float g = -o.z / d.z; if (g < t) { t = g; n = vec3(0, 0, 1); } }
   vec3 p = o + d * t, l; float e = lamp(p, l);
-  float near = n.z > .5 ? smoothstep(.55 * uA, 1.9 * uA, length(p.xy - uC.xy)) : smoothstep(-.2 * uDeep, uDeep, p.z);
+  float near = smoothstep(-.2 * uDeep, uDeep, p.z); if (n.z > .5) { near = 1.; for (int i = 0; i < 2; i++) { if (i >= uDice) break; near = min(near, smoothstep(.55 * uB[i], 1.9 * uB[i], length(p.xy - uC[i].xy))); } }
   vec3 c = OAK * (max(dot(n, l), 0.) * e * sill(p, l, .2) * KEY * near + (.25 + .75 * near) * SOFT);
   float up = 3. + rough * 60.;
   return mix(c, sky(o, d, rough), smoothstep(-up, up, p.z - uDeep));
@@ -72,12 +81,11 @@ vec3 wood(vec3 p, vec3 n, vec3 v, float lit, float open) {
   base = mix(base, uBone * (.72 + .55 * w.g), bone); base = mix(base, uFlesh * (.85 + .30 * w.g), flesh);
   float nl = max(dot(n, l), 0.), fr = .04 + .14 * pow(1. - clamp(dot(n, v), 0., 1.), 4.);   // oil is no varnish: it shines little, also seen from the side
   vec3 c = base * MOON * (nl * lit * KEY + open * SOFT * (1. - .25 * uDim));
-  c += (n.z > .5 ? sky(p, r, .55) * past(p + n * .6, r, .35) : OAK * .30) * fr * (.25 + .75 * w.a) * open * .8;
-  vec3 far = uC - p; float q = dot(far, far) / (uA * uA);
+  c += (n.z > .5 ? sky(p, r, .55) * past(p + n * .6, r, .35, -1) : OAK * .30) * fr * (.25 + .75 * w.a) * open * .8;
   if (steel > 0.) { vec3 h = normalize(l + v); c += steel * (around(p, r, .20) * (.45 + .35 * fr) * open + MOON * lit * (.9 * pow(max(dot(n, h), 0.), 26.))); for (int i = 0; i < 3; i++) if (uLit[i].w > 0.) { vec3 d = normalize(uLit[i].xyz - p); c += steel * open * uLitC[i] * .55 * pow(max(dot(n, normalize(d + v)), 0.), 18.); } }
   if (flesh > 0.) { vec3 h = normalize(l + v); c += flesh * open * (MOON * lit * .55 * pow(max(dot(n, h), 0.), 34.) + around(p, r, .30) * .22); for (int i = 0; i < 3; i++) if (uLit[i].w > 0.) { vec3 d = normalize(uLit[i].xyz - p); c += flesh * open * uLitC[i] * .30 * pow(max(dot(n, normalize(d + v)), 0.), 26.); } }   // flesh is wet
   c += base * fires(p, n, .07) * open;
-  c += base * (uHotC * uHot * .95 * exp(-q / 4.2) + vec3(1., .045, .03) * uCold * .52 * exp(-q / 3.4)) * open;   // the light of a 20 and of a 1
+  for (int i = 0; i < 2; i++) { if (i >= uDice) break; vec4 s = uState[i]; if (s.x + s.w > 0.) { vec3 far = uC[i] - p; float q = dot(far, far) / (uB[i] * uB[i]); c += base * (uHotC * s.x * .95 * exp(-q / 4.2) + vec3(1., .045, .03) * s.w * .52 * exp(-q / 3.4)) * open; } }   // the light of a 20 and of a 1
   return c;
 }
 // ---- a hole in the bottom ----
@@ -114,9 +122,11 @@ vec3 pit(vec3 ro, vec3 rd, vec3 v) {   // a shaft of stone with spikes at its fo
 vec3 inside(vec3 p, vec3 n, vec3 v) {   // the bottom and the walls
   vec3 l; lamp(p, l); vec2 w = uHalf - abs(p.xy); float near = min(w.x, w.y), deep = 1. - p.z / uDeep, flat_ = n.z > .5 ? 1. : 0.;
   float open = flat_ > .5 ? mix(.34, 1., smoothstep(0., uDeep * .95, near)) * mix(.72, 1., smoothstep(0., uDeep * .4, w.x) * smoothstep(0., uDeep * .4, w.y)) : mix(1.25, .62, deep * deep) * mix(.62, 1., smoothstep(0., uDeep * .45, abs(n.x) > .5 ? w.y : w.x));
-  vec3 r = uC - p; float q = length(r);
-  open *= 1. - .82 * clamp(max(dot(n, r) / q, 0.) * uA * uA / (q * q), 0., 1.);
-  if (q < uA * 1.8) open *= mix(.22, 1., smoothstep(-.02, .42, outside((p - uC) * uR / uA)));
+  for (int i = 0; i < 2; i++) {
+    if (i >= uDice) break; float A = uB[i]; vec3 r = uC[i] - p; float q = length(r);
+    open *= 1. - .82 * clamp(max(dot(n, r) / q, 0.) * A * A / (q * q), 0., 1.);
+    if (q < A * 1.8) open *= mix(.22, 1., smoothstep(-.02, .42, outside(i, (p - uC[i]) * uR[i] / A)));
+  }
   float joint = flat_ > .5 ? near : min(p.z, abs(n.x) > .5 ? w.y : w.x);   // the dark line where 2 boards meet
   float seam = mix(.45, 1., smoothstep(0., 1.6, joint)), over = 0., self = 1., eyes = 0., line = 0.; vec3 burn = vec3(1.), ember = vec3(0.); tint = vec3(1.); steel = bone = flesh = 0.;
   if (flat_ > .5 && uMarkAt.z > 0.) {   // marks on the wood: each place has the time when they reach it
@@ -136,40 +146,40 @@ vec3 inside(vec3 p, vec3 n, vec3 v) {   // the bottom and the walls
     if (uHoleHow.x < 1.5) { float s = shore(p.xy); tint *= mix(vec3(.30, .34, .38), vec3(1.), smoothstep(0., uA * .42, s)); }
     else { vec2 m = p.xy - uHole.xy; float e = abs(around4(m, uHole.zw, 3.)), mid = abs(m.y) < uHole.w ? abs(m.x) : 99.; seam *= 1. - .85 * uHoleHow.z * smoothstep(1.7, .5, min(e, mid)); }
   }
-  tint *= burn; vec3 c = wood(p, n, v, sill(p, l, .17) * past(p + n * .6, l, .17) * self, open) * seam; tint = vec3(1.); steel = bone = flesh = 0.;
+  tint *= burn; vec3 c = wood(p, n, v, sill(p, l, .17) * past(p + n * .6, l, .17, -1) * self, open) * seam; tint = vec3(1.); steel = bone = flesh = 0.;
   return mix(c, uEyes * (1.1 + .5 * n.z), eyes) + uEyes * line + ember;
 }
 
 // ---- the die ----
-float bent(vec3 m, int f) { return smoothstep(.9995, .985, abs(dot(m, N[f < 10 ? f : 19 - f]))); }   // 1 on the round edges, which flash. The faces only gleam
-vec3 resin(vec3 p, vec3 b, int f, vec3 v) {
-  vec3 m = vec3(0.);
-  for (int k = 0; k < 10; k++) { float s = dot(N[k], b); m += N[k] * (smoothstep(.044, 0., H - s) - smoothstep(.044, 0., H + s)); }   // round edges and corners
-  m = normalize(m);
-  vec2 uv = vec2(dot(b, X[f]), dot(b, Y[f])), at = clamp(uv + .5, .006, .994), cell = vec2(f % 5, f / 5), e = vec2(1.5 / 192., 0.);
-  #define NUM(q) (texture(uNum, (cell + vec2((q).x, 1. - (q).y)) / vec2(5., 4.)).r - .5) * .25
-  float sd = NUM(at), aa = uPx / uA * .75;
+vec3 resin(int i, vec3 p, vec3 b, int f, vec3 v) {
+  vec3 m = vec3(0.), F = face(i, f), X = uX[i * 20 + f], Y = uY[i * 20 + f]; float H = uK[i].z; int count = int(uK[i].x); bool open = uK[i].w > .5; mat3 R = uR[i];
+  for (int k = 0; k < 10; k++) { if (k >= count) break; float s = dot(uN[i * 10 + k], b); m += uN[i * 10 + k] * (smoothstep(.044, 0., H - s) - (open ? 0. : smoothstep(.044, 0., H + s))); }   // round edges and corners
+  m = normalize(m); float bent = smoothstep(.9995, .985, dot(m, F));   // 1 on the round edges, which flash. The faces only gleam
+  float cs = uCell[i]; vec2 uv = vec2(dot(b, X), dot(b, Y)), at = clamp(uv * cs + .5, .006, .994), cell = vec2(f % 5, f / 5), e = vec2(1.5 / 192., 0.);
+  #define SEEN(q) ((cell + vec2((q).x, 1. - (q).y)) / vec2(5., 4.))
+  #define NUM(q) (((i == 0 ? textureLod(uNum, SEEN(q), 0.).r : textureLod(uNum2, SEEN(q), 0.).r) - .5) * .25 / cs)
+  float sd = max(abs(uv.x), abs(uv.y)) * cs > .494 ? -.1 : NUM(at), aa = uPx / uB[i] * .75;
   vec2 g = vec2(NUM(at + e.xy) - NUM(at - e.xy), NUM(at + e.yx) - NUM(at - e.yx)); g /= max(length(g), 1e-5);
-  float ink = smoothstep(-aa, aa, sd) * smoothstep(.02, .12, abs(dot(uR * N[f < 10 ? f : 19 - f], v))), seam = smoothstep(.0125 + aa * .5, .002, abs(sd + .0035));   // the joint round a number
-  vec3 cut = normalize(m + (X[f] * g.x + Y[f] * g.y) * seam * .22), n = uR * cut, l;
-  float e0 = lamp(p, l), lit = e0 * sill(p, l, .17), nl = max(dot(n, l), 0.), nv = clamp(dot(n, v), 0., 1.);
-  float occ = mix(.30, 1., smoothstep(-.75, .55, n.z)) * mix(.45, 1., smoothstep(0., uA, p.z));
-  vec3 r = reflect(-v, n); if (dot(r, uR * N[f < 10 ? f : 19 - f]) * (f < 10 ? 1. : -1.) < 0.) r = reflect(r, n);
+  float ink = smoothstep(-aa, aa, sd) * smoothstep(.02, .12, abs(dot(R * F, v))), seam = smoothstep(.0125 + aa * .5, .002, abs(sd + .0035));   // the joint round a number
+  vec3 cut = normalize(m + (X * g.x + Y * g.y) * seam * .22), n = R * cut, l;
+  float e0 = lamp(p, l), lit = e0 * sill(p, l, .17) * (uDice > 1 ? past(p, l, .17, i) : 1.), nl = max(dot(n, l), 0.), nv = clamp(dot(n, v), 0., 1.);
+  float occ = mix(.30, 1., smoothstep(-.75, .55, n.z)) * mix(.45, 1., smoothstep(0., uB[i], p.z));
+  vec3 r = reflect(-v, n); if (dot(r, R * F) < 0.) r = reflect(r, n);
   float fr = .055 + .8 * pow(1. - nv, 5.);
   // smoke in the resin, seen through its face: thin veils where 2 currents meet
-  vec3 in3 = b + refract(-v, uR * m, .66) * uR * .30; vec2 drift = vec2(fbm(in3.xy * 1.5 + in3.z * 1.1), fbm(in3.yz * 1.5 + 9.));
+  vec3 in3 = b + float(i) * 3.7 + refract(-v, R * m, .66) * R * .30; vec2 drift = vec2(fbm(in3.xy * 1.5 + in3.z * 1.1), fbm(in3.yz * 1.5 + 9.));
   float s1 = fbm(in3.xy * 1.7 + in3.zx * 1.2 + drift * 2.6), veil = pow(1. - abs(2. * s1 - .94), 7.), haze = smoothstep(.40, .74, fbm(in3.zy * 1.3 + drift * 1.8 + 4.));
   vec3 c = (vec3(.0062, .0064, .0080) + vec3(.036, .039, .048) * veil * (.35 + .65 * haze) + vec3(.0055, .0060, .0080) * haze) * (nl * lit * 2.1 + .24 * occ);
-  vec3 shine = around(p, r, .5), gleam = around(p, r, mix(.24, .10, bent(m, f)));
+  vec3 shine = around(p, r, .5), gleam = around(p, r, mix(.24, .10, bent));
   // white inlay: pale and even, with a breath of mother-of-pearl
   float tide = fbm(uv * 9. + float(f) * 7.); vec3 pearl = mix(vec3(.80, .79, .755), vec3(.74, .79, .83), tide);
   vec3 white = pearl * MOON * (nl * lit * .74 + .25 * occ + shine * .06) * (.94 + .12 * tide);
-  white = mix(white, vec3(.80, .035, .03) * (nl * lit * .8 + .30 + .22 * uDim), uRed * .95) + uHotC * uHot * .85;
-  white *= mix(1., abs(uPick.x - float(f)) < .5 ? 1.08 : .66, uPick.y);
+  white = mix(white, vec3(.80, .035, .03) * (nl * lit * .8 + .30 + .22 * uDim), uState[i].y * .95) + uHotC * uState[i].x * .85;
+  white *= mix(1., mix(.66, 1.08, open ? smoothstep(.12, .24, dot(b, uWin[i])) : step(.999, dot(F, uWin[i]))), uState[i].z);   // on a d4 the number at the top corner of each face counts
   vec3 fire = fires(p, n, .30); white += pearl * fire * .75; c += fire * (.012 + .05 * veil);
   c = mix(c * (1. - .75 * seam), white * (1. - .35 * seam), ink);
   float up = smoothstep(-.1, .45, r.z);   // the boards under it show less than the lamp over it
-  c += (gleam * mix(.20, mix(.34, 1.1, up), bent(m, f)) + shine * mix(.26, .45, up)) * fr * mix(.5, 1., occ) * (1. - .45 * ink);
+  c += (gleam * mix(.20, mix(.34, 1.1, up), bent) + shine * mix(.26, .45, up)) * fr * mix(.5, 1., occ) * (1. - .45 * ink);
   return c;
 }
 
@@ -178,7 +188,7 @@ vec3 rim(vec2 q, float edge) {
   vec2 a = abs(q) - uHalf; bool side = a.x > a.y;
   vec2 d = abs(q) - uHalf + 10., to = -sign(q) * (max(d.x, d.y) > 0. && min(d.x, d.y) > 0. ? normalize(d) : side ? vec2(1, 0) : vec2(0, 1));
   float roll = clamp(1. - edge / 7., 0., 1.); vec3 p = vec3(q, uDeep), v = normalize(vec3(-q, uDist)), n = normalize(vec3(to * roll * roll * 2.1, 1.)), l; lamp(p, l);
-  vec3 c = wood(p, n, v, past(p, l, .17), 1.);
+  vec3 c = wood(p, n, v, past(p, l, .17, -1), 1.);
   c *= 1. - .62 * smoothstep(1.3, .2, abs(a.x - a.y) * .7) * step(0., min(a.x, a.y));   // the boards meet at 45 degrees
   return c * mix(.40, 1., smoothstep(0., 2.2, edge));
 }
@@ -186,11 +196,14 @@ vec3 rim(vec2 q, float edge) {
 void main() {
   vec2 css = vec2(gl_FragCoord.x, uSize.y - gl_FragCoord.y) * uPx, q = vec2(css.x - uMid.x, uMid.y - css.y);
   vec3 ro = vec3(0, 0, uDeep + uDist), rd = normalize(vec3(q, -uDist)), v = -rd, c = vec3(0.);
-  vec3 o = (ro - uC) * uR / uA, d = rd * uR; float n, f; int face; slabs(o, d, n, f, face);
-  float t = (n + f) * .5, cover = clamp(.5 - outside(o + d * t) * uA / uPx, 0., 1.);
-  grain = gl_FragCoord.xy / uSize; vec2 over = (ro + rd * (-ro.z / rd.z)).xy;   // where the eye meets the bottom
-  if (uHoleHow.x > .5 && cover > 0.) { float z = (ro + rd * min(n, t) * uA).z; if (z < 0.) cover *= uHoleHow.x < 1.5 ? exp(z / (uA * .30)) : smoothstep(uPx, -uPx, around4(over - uHole.xy, uHole.zw, 3.)); }   // what is under water, or behind the edge of a pit
-  if (cover < 1.) {
+  float cover[2], deep[2]; int side[2]; vec3 on[2]; grain = gl_FragCoord.xy / uSize; vec2 over = (ro + rd * (-ro.z / rd.z)).xy;   // over: where the eye meets the bottom
+  for (int i = 0; i < 2; i++) {
+    cover[i] = 0.; deep[i] = 1e9; side[i] = 0; on[i] = vec3(0.); if (i >= uDice) continue; float A = uB[i]; vec3 w = uC[i] - ro; float along = dot(w, rd); if (dot(w, w) - along * along > A * A * 1.03) continue;
+    vec3 o = (ro - uC[i]) * uR[i] / A, d = rd * uR[i]; float n, f; slabs(i, o, d, n, f, side[i]);
+    float t = (n + f) * .5; cover[i] = clamp(.5 - outside(i, o + d * t) * A / uPx, 0., 1.); deep[i] = min(n, t) * A; on[i] = o + d * min(n, t);
+    if (uHoleHow.x > .5 && cover[i] > 0.) { float z = (ro + rd * deep[i]).z; if (z < 0.) cover[i] *= uHoleHow.x < 1.5 ? exp(z / (A * .30)) : smoothstep(uPx, -uPx, around4(over - uHole.xy, uHole.zw, 3.)); }   // what is under water, or behind the edge of a pit
+  }
+  if (max(cover[0], cover[1]) < 1.) {
     float edge = around4(q, uHalf, 10.);
     if (edge < uPx) {
       vec3 w = vec3(uHalf / max(abs(rd.xy), 1e-5), -ro.z / rd.z); float k = min(w.x, min(w.y, w.z)); vec3 p = ro + rd * k;
@@ -201,7 +214,7 @@ void main() {
     }
     if (edge > -uPx) c = mix(c, rim(q, max(edge, 0.)), smoothstep(-uPx, uPx, edge));
   }
-  if (cover > 0.) { vec3 b = o + d * min(n, t); c = mix(c, resin(uC + uR * b * uA, b, face, v), cover); }
+  int near = deep[0] < deep[1] ? 0 : 1; for (int k = 0; k < 2; k++) { int i = k == 0 ? 1 - near : near; if (cover[i] > 0. && !(k == 0 && cover[near] >= 1.)) c = mix(c, resin(i, uC[i] + uR[i] * on[i] * uB[i], on[i], side[i], v), cover[i]); }   // the farther die first
   vec2 z = (css - uMid) / (uHalf + 40.); c *= max(1. - (.24 + .34 * uDim) * dot(z, z), .05);
   O = vec4(film(c) + (hash(gl_FragCoord.xy) - .5) / 255., 1.);
 }

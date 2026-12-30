@@ -2,8 +2,8 @@
 #   python3 src/build.py          the app: index.html and sw.js, in the root of the repository
 #   python3 src/build.py dev      the page with window.__d20, for the tests, in src/dev
 #   python3 src/build.py claude   the page alone, for an artifact in Claude, in src/claude
-# The 2 pictures of the carved figures, fx-a.jpg and fx-b.jpg, come from src/figures/carve.sh
-import hashlib, json, pathlib, re, sys
+# The 2 pictures of the carved figures, fx-a.jpg and fx-b.jpg, come from src/figures/carve.sh, and the sounds, sounds.m4a, from src/sounds/pack.py
+import base64, hashlib, json, pathlib, re, sys
 src = pathlib.Path(__file__).resolve().parent; root = src.parent; kind = sys.argv[1] if len(sys.argv) > 1 else "app"
 assert kind in ("app", "dev", "claude"), kind
 read = lambda p: (src / p).read_text(encoding="utf-8").strip()
@@ -17,15 +17,17 @@ def swap(a, b):
 
 
 numbers = json.loads(read("page/numbers.json"))
-HOOK = "window.__d20 = { epic, epicStart, nextScene, tell, get mode() { return mode; }, get fine() { return fine; }, gl, SCENES, die, get fx() { return fx; }, simulate, draw, say, go, top: () => topOf(die).n, NOISES, TURN, stage, get audio() { return audio; }, get air() { return air; }, cover, openBox, get missed() { return missed; } };\n"
+HOOK = "window.__d20 = { epic, epicStart, nextScene, tell, setDice, choose, KINDS, facing, get mode() { return mode; }, get fine() { return fine; }, gl, SCENES, get die() { return die; }, get dice() { return dice; }, get shown() { return shown; }, get tape() { return tape; }, reel, get fx() { return fx; }, simulate, draw, say, go, top: () => dice.map(d => topOf(d).n), NOISES, TURN, stage, get audio() { return audio; }, get air() { return air; }, cover, openBox, get missed() { return missed; } };\n"
 for mark, text in {
     "@FONT@": read("page/cinzel.b64"), "@OAK@": read("page/oak.glsl"), "@SHADER@": read("page/shader.glsl").replace("@LIGHT@", read("page/light.glsl")),
     "@PUPPET-PLACE@": read("page/puppet-place.glsl"), "@PUPPET@": read("page/puppet.glsl"), "@SPARKS-PLACE@": read("page/sparks-place.glsl"), "@SPARKS@": read("page/sparks.glsl").replace("@LIGHT@", read("page/light.glsl")),
-    "@PHYSICS@": read("page/physics.js"), "@EPIC@": read("page/sounds.js").replace("@TURN@", ", ".join(f"{k}: {v}" for k, v in json.loads(read("page/loud.json")).items())).replace("/*CALLS*/", "if (window.__calls) window.__calls.push([name, how, window.__clock]); " if kind == "dev" else "") + "\n\n" + read("page/epic.js").replace("@ATLAS@", read("figures/atlas.json")) + "\n\n" + read("page/fumble.js") + "\n" + read("page/lid.js"),
+    "@PHYSICS@": read("page/physics.js"), "@EPIC@": read("page/sounds.js").replace("@CLIPS@", read("sounds/clips.json")).replace("@TURN@", ", ".join(f"{k}: {v}" for k, v in json.loads(read("page/loud.json")).items())).replace("/*CALLS*/", "if (window.__calls) window.__calls.push([name, how, window.__clock]); " if kind == "dev" else "") + "\n\n" + read("page/epic.js").replace("@ATLAS@", read("figures/atlas.json")) + "\n\n" + read("page/fumble.js") + "\n" + read("page/lid.js"),
     "@DIGITS@": json.dumps(numbers["figures"]), "@WIDTHS@": json.dumps(numbers["widths"]), "/*DEV*/\n": HOOK if kind == "dev" else "",
 }.items(): swap(mark, text)
-cuts = {f"fx-{k}.jpg": (root / f"fx-{k}.jpg").read_bytes() for k in "ab"}
+cuts = {name: (root / name).read_bytes() for name in ("fx-a.jpg", "fx-b.jpg", "sounds.m4a")}
 
+if kind == "claude":   # there a page may not fetch: it carries its sounds itself
+    swap("fetch('sounds.m4a').then(r => { if (!r.ok) throw new Error('sounds ' + r.status); return r.arrayBuffer(); })", f"Promise.resolve('{base64.b64encode(cuts.pop('sounds.m4a')).decode()}').then(s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer)")
 if kind != "app":
     out = src / kind; out.mkdir(exist_ok=True); (out / "index.html").write_text(page, encoding="utf-8")
     for name, data in cuts.items(): (out / name).write_bytes(data)
@@ -33,8 +35,8 @@ if kind != "app":
 
 # the app: an icon, a name, and a copy on the phone for when there is no network
 page, n = re.subn(r'<meta name="claude:search"[^>]*>\n', "", page); assert n == 1
-swap("<title>Scatola del d20</title>", "<title>Dado d20</title>")
-swap('<meta name="theme-color"', '''<meta name="description" content="Una scatola di rovere con un dado ombra d20: si lancia con il dito. Con un 20 succede qualcosa di epico, con un 1 un disastro.">
+swap("<title>Scatola dei dadi</title>", "<title>Dado d20</title>")
+swap('<meta name="theme-color"', '''<meta name="description" content="Una scatola di rovere con uno o due dadi, da d4 a d20: si lanciano con il dito. Con un 20 succede qualcosa di epico, con un 1 un disastro.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">

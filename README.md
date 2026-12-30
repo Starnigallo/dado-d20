@@ -1,6 +1,6 @@
 # Dado d20
 
-Una scatola di rovere a tutto schermo con dentro un dado ombra a venti facce: lo prendi con il dito e lo lanci. Quando esce un 20 parte una scena epica, quando esce un 1 una disastrosa: ogni volta diversa, e tutte con i loro suoni.
+Una scatola di rovere a tutto schermo con dentro uno o due dadi ombra: li prendi con il dito e li lanci. Con il pulsante in basso a sinistra scegli tra d4, d6, d8, d10, d12 e d20, anche due diversi: la targhetta dice la somma e il numero di ognuno. Quando su un d20 esce un 20 parte una scena epica, quando esce un 1 una disastrosa: ogni volta diversa, e tutte con i loro suoni.
 
 **App:** https://starnigallo.github.io/dado-d20/
 
@@ -18,16 +18,17 @@ Su iPhone: aprila in Safari, poi Condividi → Aggiungi alla schermata Home. Dop
 |---|---|
 | Scatola, dado e luci, calcolati per raggi in WebGL2 | `src/page/shader.glsl`, `src/page/light.glsl`, `src/page/oak.glsl` |
 | Scintille, fuoco, fumo e ciò che passa davanti al dado | `src/page/sparks.glsl` |
-| Lancio, urti e rotolamento | `src/page/physics.js` |
+| Le forme dei dadi, il lancio, gli urti e il rotolamento | `src/page/physics.js` |
 | Le sette scene del 20, e come si svolge una scena | `src/page/epic.js` |
 | Le sei scene dell'1 | `src/page/fumble.js` |
 | Il coperchio, che si apre con un tocco | `src/page/lid.js` |
-| Suoni, tutti sintetizzati | `src/page/sounds.js`, con il volume di ognuno in `loud.json` |
+| Suoni, tutti registrati dal vero | `src/page/sounds.js`, con il volume di ognuno in `loud.json` |
+| Da dove vengono, e come si tagliano e si montano in `sounds.m4a` | `src/sounds/sources.json`, `src/sounds/pack.py` |
 | Le figure, scolpite in C++ e animate a pezzi | `src/figures/` |
 | Pagina, tocco e gioco | `src/page/page.html` |
 | Copia sul telefono per l'uso senza rete | `src/page/sw.js` |
 
-`index.html`, `sw.js`, `fx-a.jpg` e `fx-b.jpg` nella cartella principale sono generati: le modifiche vanno fatte in `src/`.
+`index.html`, `sw.js`, `sounds.m4a`, `fx-a.jpg` e `fx-b.jpg` nella cartella principale sono generati: le modifiche vanno fatte in `src/`.
 
 ## Il suono su iPhone
 
@@ -49,7 +50,7 @@ sh src/online.sh                            # la mette online
 ```
 
 - **Nuova scena:** si aggiunge una voce a `SCENES`, in `epic.js` per un 20 o in `fumble.js` per un 1 (con `n: 1`), con titolo, durata e una funzione `run(t, dt, s)` che dice dov'è ogni cosa al tempo `t`. I suoni si chiamano con `once('chiave', t, quando, () => sfx('nome'))`.
-- **Nuovo suono:** si aggiunge una voce a `NOISES` in `sounds.js` e il suo posto a `PLACE` in `src/tests/sounds.py`, poi `python3 src/tests/sounds.py --set` ne calcola il volume per l'altoparlante di un telefono.
+- **Nuovo suono:** si aggiunge la registrazione a `sources.json` e una riga a `sounds()` in `pack.py`, si lancia `python3 src/sounds/pack.py` (servono ffmpeg e numpy), poi si aggiunge una voce a `NOISES` in `sounds.js` e il suo posto a `PLACE` in `src/tests/sounds.py`, poi `python3 src/tests/sounds.py --set` ne calcola il volume per l'altoparlante di un telefono.
 - **Nuova figura:** si scolpisce in `src/figures/`, si aggiungono i suoi pezzi all'elenco in `pack.py` e si lancia `sh src/figures/carve.sh`. Servono g++ e Python con numpy, scipy e opencv.
 
 Nella pagina di prova `__d20.epicStart('drago')` fa partire una scena dalla console. Nell'app basta tenere premuta la targhetta con il numero: mostra prima una scena dell'1, poi una del 20, e così via.
@@ -57,7 +58,8 @@ Nella pagina di prova `__d20.epicStart('drago')` fa partire una scena dalla cons
 ## Prove
 
 ```sh
-node src/tests/fair.mjs                     # il dado è equo?
+node src/tests/fair.mjs                     # i dadi sono equi?
+node src/tests/fair.mjs 2500 6+6 20+4       # e due insieme?
 python3 src/tests/flow.py                   # lanci, scene e suoni, con il dito
 python3 src/tests/app.py                    # uso senza rete e aggiornamenti
 python3 src/tests/scene.py out.png drago 1.2 2.1 4.2
@@ -76,3 +78,5 @@ Quelle in Python usano Playwright. La variabile `CHROME` indica un browser diver
 ## Crediti
 
 Numeri e scritte in Cinzel, © 2020 The Cinzel Project Authors, licenza SIL Open Font License 1.1 (`OFL.txt`).
+
+Tutte le registrazioni sono di pubblico dominio (CC0): Kenney, rubberduck, artisticdude, Ben Burnes, Karoryfer Samples, Versilian Studios (VSCO 2 CE e VCSL), Fugue State Audio, garsipal, code4fukui e gli autori di Freesound raccolti in ESC-50. L'elenco file per file è in `src/sounds/sources.json`.

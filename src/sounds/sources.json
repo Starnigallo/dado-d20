@@ -1,0 +1,797 @@
+{
+ "licence": "Every recording is CC0 1.0, in the public domain",
+ "places": {
+  "rubberduck": {
+   "repo": "lavenderdotpet/CC0-Public-Domain-Sounds",
+   "commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+   "folder": "",
+   "by": "rubberduck (OpenGameArt)"
+  },
+  "kenney": {
+   "repo": "lavenderdotpet/CC0-Public-Domain-Sounds",
+   "commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+   "folder": "",
+   "by": "Kenney (kenney.nl)"
+  },
+  "bb": {
+   "repo": "lavenderdotpet/CC0-Public-Domain-Sounds",
+   "commit": "f2b6264f9ab89fabc266914c3654685d68c5a39b",
+   "folder": "",
+   "by": "Ben Burnes (abstractionmusic.com), with NazdyNate"
+  },
+  "artisticdude": {
+   "repo": "Legerdo/open-game-sfx-index",
+   "commit": "d463e4d24ea2c18a75b27de8da1532642d80483c",
+   "folder": "audio/oga-rpg-pack/RPG Sound Pack/",
+   "by": "artisticdude (OpenGameArt)"
+  },
+  "karoryfer": {
+   "repo": "Robj1925/free-sfx-library",
+   "commit": "813cc8a0956de622a273504a2d173e1462894e3b",
+   "folder": "sounds/stargate-sample-pack/karoryfer/percussion/",
+   "by": "Karoryfer Samples"
+  },
+  "misc": {
+   "repo": "Robj1925/free-sfx-library",
+   "commit": "813cc8a0956de622a273504a2d173e1462894e3b",
+   "folder": "sounds/",
+   "by": "Fugue State Audio, garsipal, code4fukui"
+  },
+  "vsco": {
+   "repo": "sgossner/VSCO-2-CE",
+   "commit": "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+   "folder": "",
+   "by": "Versilian Studios, VSCO 2 Community Edition"
+  },
+  "vcsl": {
+   "repo": "sgossner/VCSL",
+   "commit": "7f9e4b50cf48d03092cbcb8091c77bc67cd81409",
+   "folder": "",
+   "by": "Versilian Studios, VCSL"
+  },
+  "esc": {
+   "repo": "karolpiczak/ESC-50",
+   "commit": "33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6",
+   "folder": "audio/",
+   "by": "Freesound, through ESC-50. Only clips that its LICENSE file marks as CC0"
+  }
+ },
+ "files": {
+  "dieThrow1": [
+   "kenney",
+   "kenney_casinoaudio/Audio/dieThrow1.ogg"
+  ],
+  "dieThrow2": [
+   "kenney",
+   "kenney_casinoaudio/Audio/dieThrow2.ogg"
+  ],
+  "dieThrow3": [
+   "kenney",
+   "kenney_casinoaudio/Audio/dieThrow3.ogg"
+  ],
+  "diceThrow1": [
+   "kenney",
+   "kenney_casinoaudio/Audio/diceThrow1.ogg"
+  ],
+  "diceThrow2": [
+   "kenney",
+   "kenney_casinoaudio/Audio/diceThrow2.ogg"
+  ],
+  "diceThrow3": [
+   "kenney",
+   "kenney_casinoaudio/Audio/diceThrow3.ogg"
+  ],
+  "diceThrow4": [
+   "kenney",
+   "kenney_casinoaudio/Audio/diceThrow4.ogg"
+  ],
+  "dieGrab1": [
+   "kenney",
+   "kenney_casinoaudio/Audio/dieGrab1.ogg"
+  ],
+  "dieGrab2": [
+   "kenney",
+   "kenney_casinoaudio/Audio/dieGrab2.ogg"
+  ],
+  "chips1": [
+   "kenney",
+   "kenney_casinoaudio/Audio/chipsCollide1.ogg"
+  ],
+  "chips2": [
+   "kenney",
+   "kenney_casinoaudio/Audio/chipsCollide2.ogg"
+  ],
+  "chips3": [
+   "kenney",
+   "kenney_casinoaudio/Audio/chipsCollide3.ogg"
+  ],
+  "chips4": [
+   "kenney",
+   "kenney_casinoaudio/Audio/chipsCollide4.ogg"
+  ],
+  "chipLay": [
+   "kenney",
+   "kenney_casinoaudio/Audio/chipLay1.ogg"
+  ],
+  "latch": [
+   "kenney",
+   "kenney_rpgaudio/Audio/metalLatch.ogg"
+  ],
+  "chop": [
+   "kenney",
+   "kenney_rpgaudio/Audio/chop.ogg"
+  ],
+  "cloth1": [
+   "kenney",
+   "kenney_rpgaudio/Audio/cloth1.ogg"
+  ],
+  "cloth3": [
+   "kenney",
+   "kenney_rpgaudio/Audio/cloth3.ogg"
+  ],
+  "coins1": [
+   "kenney",
+   "kenney_rpgaudio/Audio/handleCoins.ogg"
+  ],
+  "pot1": [
+   "kenney",
+   "kenney_rpgaudio/Audio/metalPot1.ogg"
+  ],
+  "doorclose4": [
+   "kenney",
+   "kenney_rpgaudio/Audio/doorClose_4.ogg"
+  ],
+  "shuffle3": [
+   "kenney",
+   "kenney_casinoaudio/Audio/dieShuffle3.ogg"
+  ],
+  "hammer1": [
+   "rubberduck",
+   "100-CC0-wood-metal-SFX/wood_hammer_01.ogg"
+  ],
+  "hammer2": [
+   "rubberduck",
+   "100-CC0-wood-metal-SFX/wood_hammer_02.ogg"
+  ],
+  "hammer4": [
+   "rubberduck",
+   "100-CC0-wood-metal-SFX/hammer_04.ogg"
+  ],
+  "hit1": [
+   "rubberduck",
+   "75-cc0-breaking-falling-hit-sfx/bfh1_wood_hit_01.ogg"
+  ],
+  "hit5": [
+   "rubberduck",
+   "100-CC0-wood-metal-SFX/wood_hit_05.ogg"
+  ],
+  "hit8": [
+   "rubberduck",
+   "100-CC0-wood-metal-SFX/wood_hit_08.ogg"
+  ],
+  "switch2": [
+   "rubberduck",
+   "100-CC0-SFX/switch_02.ogg"
+  ],
+  "lock": [
+   "rubberduck",
+   "100-CC0-wood-metal-SFX/lock_open_01.ogg"
+  ],
+  "falling1": [
+   "rubberduck",
+   "100-CC0-wood-metal-SFX/metal_falling_01.ogg"
+  ],
+  "water3": [
+   "rubberduck",
+   "40-cc0-water-splash-slime-sfx/loop_water_03.ogg"
+  ],
+  "bubbles1": [
+   "rubberduck",
+   "40-cc0-water-splash-slime-sfx/loop_bubbles_1.ogg"
+  ],
+  "splash1": [
+   "rubberduck",
+   "40-cc0-water-splash-slime-sfx/splash_01.ogg"
+  ],
+  "splash4": [
+   "rubberduck",
+   "40-cc0-water-splash-slime-sfx/splash_04.ogg"
+  ],
+  "splash5": [
+   "rubberduck",
+   "40-cc0-water-splash-slime-sfx/splash_05.ogg"
+  ],
+  "splash7": [
+   "rubberduck",
+   "40-cc0-water-splash-slime-sfx/splash_07.ogg"
+  ],
+  "splash9": [
+   "rubberduck",
+   "40-cc0-water-splash-slime-sfx/splash_09.ogg"
+  ],
+  "splash10": [
+   "rubberduck",
+   "40-cc0-water-splash-slime-sfx/splash_10.ogg"
+  ],
+  "splash11": [
+   "rubberduck",
+   "40-cc0-water-splash-slime-sfx/splash_11.ogg"
+  ],
+  "mud3": [
+   "rubberduck",
+   "25-CC0-mud-sfx/mud_03.ogg"
+  ],
+  "mud4": [
+   "rubberduck",
+   "25-CC0-mud-sfx/mud_04.ogg"
+  ],
+  "mud5": [
+   "rubberduck",
+   "25-CC0-mud-sfx/mud_05.ogg"
+  ],
+  "slime3": [
+   "rubberduck",
+   "40-cc0-water-splash-slime-sfx/slime_03.ogg"
+  ],
+  "slime9": [
+   "rubberduck",
+   "40-cc0-water-splash-slime-sfx/slime_09.ogg"
+  ],
+  "slime7": [
+   "rubberduck",
+   "80-CC0-creature-sfx-2/slime_07.ogg"
+  ],
+  "roar1": [
+   "rubberduck",
+   "80-CC0-RPG-SFX/creature_roar_01.ogg"
+  ],
+  "roar2": [
+   "rubberduck",
+   "80-CC0-RPG-SFX/creature_roar_02.ogg"
+  ],
+  "roar3": [
+   "rubberduck",
+   "80-CC0-RPG-SFX/creature_roar_03.ogg"
+  ],
+  "snore": [
+   "rubberduck",
+   "80-CC0-creature-sfx-2/snore_02.ogg"
+  ],
+  "cannon1": [
+   "rubberduck",
+   "25-CC0-bang-sfx/cannon_01.ogg"
+  ],
+  "breaking1": [
+   "rubberduck",
+   "100-CC0-wood-metal-SFX/wood_breaking_01.ogg"
+  ],
+  "breaking3": [
+   "rubberduck",
+   "75-cc0-breaking-falling-hit-sfx/bfh1_wood_breaking_03.ogg"
+  ],
+  "breaking4": [
+   "rubberduck",
+   "75-cc0-breaking-falling-hit-sfx/bfh1_wood_breaking_04.ogg"
+  ],
+  "falling_w1": [
+   "rubberduck",
+   "100-CC0-wood-metal-SFX/wood_falling_01.ogg"
+  ],
+  "falling_w2": [
+   "rubberduck",
+   "100-CC0-wood-metal-SFX/wood_falling_02.ogg"
+  ],
+  "falling_w4": [
+   "rubberduck",
+   "100-CC0-wood-metal-SFX/wood_falling_04.ogg"
+  ],
+  "fw3": [
+   "rubberduck",
+   "25-CC0-bang-sfx/fw_03.ogg"
+  ],
+  "rockfall": [
+   "rubberduck",
+   "75-cc0-breaking-falling-hit-sfx/bfh1_rock_falling_01.ogg"
+  ],
+  "slam2": [
+   "rubberduck",
+   "100-CC0-wood-metal-SFX/wood_slam_02.ogg"
+  ],
+  "slam4": [
+   "rubberduck",
+   "100-CC0-wood-metal-SFX/wood_slam_04.ogg"
+  ],
+  "stones2": [
+   "rubberduck",
+   "80-CC0-RPG-SFX/stones_02.ogg"
+  ],
+  "stones3": [
+   "rubberduck",
+   "80-CC0-RPG-SFX/stones_03.ogg"
+  ],
+  "rockbreak3": [
+   "rubberduck",
+   "75-cc0-breaking-falling-hit-sfx/bfh1_rock_breaking_03.ogg"
+  ],
+  "plop1": [
+   "rubberduck",
+   "100-CC0-SFX/plop_01.ogg"
+  ],
+  "plop2": [
+   "rubberduck",
+   "100-CC0-SFX/plop_02.ogg"
+  ],
+  "spit2": [
+   "rubberduck",
+   "80-CC0-creature-SFX/spit_02.ogg"
+  ],
+  "squeakw1": [
+   "rubberduck",
+   "100-CC0-wood-metal-SFX/wood_squeak_01.ogg"
+  ],
+  "squeakw2": [
+   "rubberduck",
+   "100-CC0-wood-metal-SFX/wood_squeak_02.ogg"
+  ],
+  "woodclose1": [
+   "rubberduck",
+   "100-CC0-wood-metal-SFX/wood_close_01.ogg"
+  ],
+  "spring1": [
+   "rubberduck",
+   "100-CC0-SFX/spring_01.ogg"
+  ],
+  "spring2": [
+   "rubberduck",
+   "100-CC0-SFX/spring_02.ogg"
+  ],
+  "stone2": [
+   "rubberduck",
+   "80-CC0-RPG-SFX/item_stone_02.ogg"
+  ],
+  "bug1": [
+   "rubberduck",
+   "80-CC0-creature-SFX/bug_01.ogg"
+  ],
+  "bubble2": [
+   "rubberduck",
+   "40-cc0-water-splash-slime-sfx/bubble_02.ogg"
+  ],
+  "cracking1": [
+   "rubberduck",
+   "100-CC0-wood-metal-SFX/wood_cracking_01.ogg"
+  ],
+  "cracking3": [
+   "rubberduck",
+   "100-CC0-wood-metal-SFX/wood_cracking_03.ogg"
+  ],
+  "dishes": [
+   "rubberduck",
+   "75-cc0-breaking-falling-hit-sfx/bfh1_glass_falling_04.ogg"
+  ],
+  "swish1": [
+   "bb",
+   "Micro Pack - Organic Wooshes/Swish 1.wav"
+  ],
+  "swish2": [
+   "bb",
+   "Micro Pack - Organic Wooshes/Swish 2.wav"
+  ],
+  "swish3": [
+   "bb",
+   "Micro Pack - Organic Wooshes/Swish 3.wav"
+  ],
+  "pen3": [
+   "bb",
+   "bb - Books, Paper, Writing (Jan 2021)/Pen Writing 3.wav"
+  ],
+  "drawer": [
+   "bb",
+   "bb - Toolbox Rummaging (Sept 2021)/Drawer Move.wav"
+  ],
+  "knife4": [
+   "bb",
+   "Micro Pack - Kitchen Knives/Big Knife - Scrape 4.wav"
+  ],
+  "knife5": [
+   "bb",
+   "Micro Pack - Kitchen Knives/Big Knife - Scrape 5.wav"
+  ],
+  "knifetap": [
+   "bb",
+   "Micro Pack - Kitchen Knives/Big Knife - Tap 2.wav"
+  ],
+  "knifetap3": [
+   "bb",
+   "Micro Pack - Kitchen Knives/Big Knife - Tap 3.wav"
+  ],
+  "mains": [
+   "bb",
+   "Micro Pack - NazdyNate - Electromagnetic Sounds/NazdyNate -Cell Reception 2.wav"
+  ],
+  "nails4": [
+   "bb",
+   "bb - Toolbox Rummaging (Sept 2021)/Shake Nail Box 4.wav"
+  ],
+  "plopair": [
+   "bb",
+   "bb - Bottle Plops (Apr 2021)/Plop - Airy 1.wav"
+  ],
+  "whistle": [
+   "bb",
+   "bb - Slide Whistle (Aug 2021)/Wobble Drop.wav"
+  ],
+  "thump": [
+   "bb",
+   "bb - Toolbox Rummaging (Sept 2021)/Big Thump.wav"
+  ],
+  "wheeze3": [
+   "bb",
+   "bb - Bottle Plops (Apr 2021)/Plop - Wheeze 3.wav"
+  ],
+  "twirl": [
+   "bb",
+   "Micro Pack - Organic Wooshes/Twirl 2.wav"
+  ],
+  "twirl4": [
+   "bb",
+   "Micro Pack - Organic Wooshes/Twirl 4.wav"
+  ],
+  "tape2": [
+   "bb",
+   "bb - Toolbox Rummaging (Sept 2021)/Pull Tape 2.wav"
+  ],
+  "snapbig": [
+   "bb",
+   "bb - Toolbox Rummaging (Sept 2021)/SNAP.wav"
+  ],
+  "unsheathe1": [
+   "artisticdude",
+   "battle/sword-unsheathe.wav"
+  ],
+  "unsheathe2": [
+   "artisticdude",
+   "battle/sword-unsheathe2.wav"
+  ],
+  "unsheathe3": [
+   "artisticdude",
+   "battle/sword-unsheathe3.wav"
+  ],
+  "unsheathe4": [
+   "artisticdude",
+   "battle/sword-unsheathe4.wav"
+  ],
+  "mail1": [
+   "artisticdude",
+   "inventory/chainmail1.wav"
+  ],
+  "mail2": [
+   "artisticdude",
+   "inventory/chainmail2.wav"
+  ],
+  "armour": [
+   "artisticdude",
+   "inventory/armor-light.wav"
+  ],
+  "clothheavy": [
+   "artisticdude",
+   "inventory/cloth-heavy.wav"
+  ],
+  "coin1": [
+   "artisticdude",
+   "inventory/coin.wav"
+  ],
+  "coin2": [
+   "artisticdude",
+   "inventory/coin2.wav"
+  ],
+  "burp": [
+   "artisticdude",
+   "misc/burp.wav"
+  ],
+  "door": [
+   "artisticdude",
+   "world/door.wav"
+  ],
+  "beast4": [
+   "artisticdude",
+   "NPC/gutteral beast/mnstr4.wav"
+  ],
+  "beast5": [
+   "artisticdude",
+   "NPC/gutteral beast/mnstr5.wav"
+  ],
+  "beast6": [
+   "artisticdude",
+   "NPC/gutteral beast/mnstr6.wav"
+  ],
+  "beast9": [
+   "artisticdude",
+   "NPC/gutteral beast/mnstr9.wav"
+  ],
+  "giant1": [
+   "artisticdude",
+   "NPC/giant/giant1.wav"
+  ],
+  "giant2": [
+   "artisticdude",
+   "NPC/giant/giant2.wav"
+  ],
+  "giant5": [
+   "artisticdude",
+   "NPC/giant/giant5.wav"
+  ],
+  "ogre1": [
+   "artisticdude",
+   "NPC/ogre/ogre1.wav"
+  ],
+  "ogre4": [
+   "artisticdude",
+   "NPC/ogre/ogre4.wav"
+  ],
+  "shade8": [
+   "artisticdude",
+   "NPC/shade/shade8.wav"
+  ],
+  "shade9": [
+   "artisticdude",
+   "NPC/shade/shade9.wav"
+  ],
+  "shade12": [
+   "artisticdude",
+   "NPC/shade/shade12.wav"
+  ],
+  "steel": [
+   "karoryfer",
+   "shoemakers_last.wav"
+  ],
+  "drum20": [
+   "karoryfer",
+   "medieval_drum_20.wav"
+  ],
+  "drum24": [
+   "karoryfer",
+   "medieval_drum_24.wav"
+  ],
+  "bonesup": [
+   "karoryfer",
+   "bones_up.wav"
+  ],
+  "bonesdown": [
+   "karoryfer",
+   "bones_down.wav"
+  ],
+  "antlers": [
+   "karoryfer",
+   "antlers_large_clash.wav"
+  ],
+  "teethdrop": [
+   "karoryfer",
+   "cow_teeth_drop.wav"
+  ],
+  "coinshake2": [
+   "misc",
+   "stargate-sample-pack/fugue-state-audio/found-sounds/coinshake2.wav"
+  ],
+  "fireloop": [
+   "misc",
+   "redeclipse-ambience/fire_loop.ogg"
+  ],
+  "wind": [
+   "misc",
+   "redeclipse-ambience/eerie_wind.ogg"
+  ],
+  "cracker": [
+   "misc",
+   "sound-cc0/cracker1.wav"
+  ],
+  "thunder2": [
+   "misc",
+   "stargate-sample-pack/fugue-state-audio/found-sounds/thunder.wav"
+  ],
+  "harpD4": [
+   "vsco",
+   "Strings/Harp/KSHarp_D4_mf.wav"
+  ],
+  "harpF4": [
+   "vsco",
+   "Strings/Harp/KSHarp_F4_mf.wav"
+  ],
+  "harpA4": [
+   "vsco",
+   "Strings/Harp/KSHarp_A4_mf.wav"
+  ],
+  "harpD6": [
+   "vsco",
+   "Strings/Harp/KSHarp_D6_mf.wav"
+  ],
+  "harpF6": [
+   "vsco",
+   "Strings/Harp/KSHarp_F6_mf.wav"
+  ],
+  "timpaniD": [
+   "vsco",
+   "Percussion/Timpani/Timpani4_Hit_v4_rr1_Sum.wav"
+  ],
+  "timpaniA": [
+   "vsco",
+   "Percussion/Timpani/Timpani5_Hit_v4_rr1_Sum.wav"
+  ],
+  "timpaniE": [
+   "vsco",
+   "Percussion/Timpani/Timpani2_Hit_v4_rr1_Sum.wav"
+  ],
+  "tubaD": [
+   "vsco",
+   "Brass/Tuba/sus/Tuba3_sus_D#1_v3_rr1_Mid.wav"
+  ],
+  "tromboneD1": [
+   "vsco",
+   "Brass/Tenor Trombone/sus/tenortbn_sus_D#1_v3_1.wav"
+  ],
+  "tromboneD": [
+   "vsco",
+   "Brass/Tenor Trombone/sus/tenortbn_sus_D2_v3_1.wav"
+  ],
+  "tromboneA": [
+   "vsco",
+   "Brass/Tenor Trombone/sus/tenortbn_sus_A#1_v3_1.wav"
+  ],
+  "tromboneAs": [
+   "vsco",
+   "Brass/Tenor Trombone/sus/tenortbn_sus_A#1_v3_1.wav"
+  ],
+  "tromboneAsVib": [
+   "vsco",
+   "Brass/Tenor Trombone/vib/tenortbn_vib_A#2_v1_1.wav"
+  ],
+  "hornD": [
+   "vsco",
+   "Brass/F Horn/sus/MOHorn_sus_D2_v3_1.wav"
+  ],
+  "hornA": [
+   "vsco",
+   "Brass/F Horn/sus/MOHorn_sus_A2_v3_1.wav"
+  ],
+  "hornF": [
+   "vsco",
+   "Brass/F Horn/sus/MOHorn_sus_F2_v3_1.wav"
+  ],
+  "celloD": [
+   "vsco",
+   "Strings/Cello Section/susvib/susvib_D2_v3_1.wav"
+  ],
+  "celloA": [
+   "vsco",
+   "Strings/Cello Section/susvib/susvib_A2_v3_1.wav"
+  ],
+  "violinD": [
+   "vsco",
+   "Strings/Violin Section/Trem/VlnEns_Trem_D3_v2.wav"
+  ],
+  "violinA": [
+   "vsco",
+   "Strings/Violin Section/Trem/VlnEns_Trem_A3_v2.wav"
+  ],
+  "violinD5": [
+   "vsco",
+   "Strings/Violin Section/Trem/VlnEns_Trem_D5_v2.wav"
+  ],
+  "cymbal": [
+   "vsco",
+   "VSCO 1 Percussion/varMetal/Cymbals/susp/susp_hit_softmall_f.wav"
+  ],
+  "cymbalhit": [
+   "vsco",
+   "VSCO 1 Percussion/varMetal/Cymbals/susp/susp_hit_softmall_ff.wav"
+  ],
+  "triangle": [
+   "vsco",
+   "VSCO 1 Percussion/varMetal/triangle/2/triangle2_hit_mp.wav"
+  ],
+  "giantdrum": [
+   "vsco",
+   "VSCO 1 Percussion/drums/other/ethnic/giant/mallet/EthnicLargeMallet_hit_ff_1.wav"
+  ],
+  "anvil": [
+   "vcsl",
+   "Idiophones/Struck Idiophones/Anvil/Anvil_Hit1_v3_rr1_Mid.wav"
+  ],
+  "chimeC3": [
+   "vcsl",
+   "Idiophones/Struck Idiophones/Tubular Bells 1/chimes_C3_f_rr1.wav"
+  ],
+  "glock": [
+   "vcsl",
+   "Idiophones/Struck Idiophones/Glockenspiel/glock_medium_C6_01.wav"
+  ],
+  "markasc": [
+   "vcsl",
+   "Idiophones/Struck Idiophones/Mark Trees/Legacy/windchimes_asc1.wav"
+  ],
+  "markdesc": [
+   "vcsl",
+   "Idiophones/Struck Idiophones/Mark Trees/Legacy/windchimes_desc1.wav"
+  ],
+  "vibraslap": [
+   "vcsl",
+   "Idiophones/Struck Idiophones/Vibraslap/Legacy/vibraslap_rr1.wav"
+  ],
+  "glassD": [
+   "vcsl",
+   "Idiophones/Friction Idiophones/Wine Glasses/Sustains/Slow/glass1_D#4_Slow_1_Main.wav"
+  ],
+  "glassA": [
+   "vcsl",
+   "Idiophones/Friction Idiophones/Wine Glasses/Sustains/Slow/glass3_A#4_Slow_1_Main.wav"
+  ],
+  "gale": [
+   "esc",
+   "3-117504-B-16.wav"
+  ],
+  "hinge": [
+   "esc",
+   "1-51805-G-33.wav"
+  ],
+  "hinge2": [
+   "esc",
+   "1-51805-F-33.wav"
+  ],
+  "cabinet": [
+   "esc",
+   "3-103401-C-33.wav"
+  ],
+  "thunder1": [
+   "esc",
+   "5-156999-A-19.wav"
+  ],
+  "crackle": [
+   "esc",
+   "5-189212-A-12.wav"
+  ],
+  "breathe": [
+   "esc",
+   "5-234335-A-23.wav"
+  ],
+  "cackling": [
+   "esc",
+   "5-259514-A-26.wav"
+  ],
+  "giggle": [
+   "esc",
+   "1-33658-A-26.wav"
+  ],
+  "straw": [
+   "esc",
+   "4-188191-A-29.wav"
+  ],
+  "gulps": [
+   "esc",
+   "1-87565-A-29.wav"
+  ],
+  "swallow": [
+   "esc",
+   "3-145387-A-29.wav"
+  ],
+  "male": [
+   "esc",
+   "3-119459-A-26.wav"
+  ],
+  "drop": [
+   "esc",
+   "3-156907-A-15.wav"
+  ],
+  "hen": [
+   "esc",
+   "5-234879-B-1.wav"
+  ],
+  "henlong": [
+   "esc",
+   "3-171281-A-6.wav"
+  ],
+  "crickets": [
+   "esc",
+   "3-129678-A-13.wav"
+  ]
+ }
+}

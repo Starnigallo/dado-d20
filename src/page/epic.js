@@ -1,6 +1,6 @@
 // WHAT HAPPENS ON A 20, AND ON A 1. Each time another scene, and none comes again before all have been seen. The figures are carved in the oak of the box, in parts that turn about their joints
 const ATLAS = @ATLAS@, clamp = (x, a = 0, b = 1) => Math.min(Math.max(x, a), b), mix = (a, b, t) => a + (b - a) * t, ease = (a, b, t) => { const x = clamp((t - a) / (b - a)); return x * x * (3 - 2 * x); }, strike2 = (a, b, t) => clamp((t - a) / (b - a)) ** 2.6, rand = (a, b) => a + Math.random() * (b - a), RAD = Math.PI / 180, wave = (t, f, p = 0) => Math.sin(t * f * 2 * Math.PI + p);
-const epic = { on: false, t: 0, end: 0, out: 1, scene: null, s: {}, parts: [], quads: [], dust: [], lit: [], dim: 0, rise: 0, unit: 80, line: 0, eyes: [1, 1, 1], look: 1, mark: null, shake: 0, hot: [0.86, 0.93, 1], p0: [0, 0, 0], q0: [0, 0, 0, 1], x: 0, y: 0, n: 20, up: [0, 0, 0, 1], red: 1, gone: false, hole: null, flesh: [0.40, 0.07, 0.10], bone: [0.62, 0.55, 0.42] };   // n: the number that lies on top. red: how much a 1 reddens the box. gone: the die is not there
+const epic = { on: false, t: 0, end: 0, out: 1, scene: null, s: {}, parts: [], quads: [], dust: [], lit: [], dim: 0, rise: 0, unit: 80, line: 0, eyes: [1, 1, 1], look: 1, mark: null, shake: 0, hot: [0.86, 0.93, 1], p0: [0, 0, 0], q0: [0, 0, 0, 1], x: 0, y: 0, n: 20, up: [0, 0, 0, 1], red: 1, gone: false, away: 1, hole: null, flesh: [0.40, 0.07, 0.10], bone: [0.62, 0.55, 0.42] };   // n: the number that lies on top. red: how much a 1 reddens the box. gone: the die is not there. away: how far the other die has left the box
 let fx = null, cuts = null;   // what the graphics card needs for it, and the 2 pictures of the carved parts
 
 // ---- how it is drawn ----
@@ -194,11 +194,20 @@ function nextScene(n = 20) {   // none comes twice before all have been seen. A 
   const all = Object.keys(SCENES).filter(k => (SCENES[k].n ?? 20) === n), id = n === 20 ? '' : n; if (!fx?.full) return all.find(k => !SCENES[k].cut); let bag = keep.get('bag' + id, []); bag = (Array.isArray(bag) ? bag : []).filter(k => all.includes(k));
   if (!bag.length) { const last = keep.get('last' + id, ''); bag = all; for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag.at(-1) === last) bag.unshift(bag.pop()); }
   const k = bag.pop(); keep.set('bag' + id, bag); keep.set('last' + id, k); return k; }
-function epicStart(name) {
-  if (!fx) return; name ??= nextScene(); const S = SCENES[name], n = S.n ?? 20; Object.assign(epic, { on: true, t: 0, out: 1, end: S.time, scene: S, s: {}, parts: [], quads: [], dust: [], lit: [], dim: 0, rise: 0, line: 0, eyes: [0, 0, 0], look: 1, mark: null, shake: 0, hot: S.hot ?? epic.hot, unit: 80 * U(), p0: [...die.p], q0: [...die.q], leaving: false, n, up: facing(n, 0), gone: false, hole: null, flesh: S.flesh ?? [0.40, 0.07, 0.10], bone: S.bone ?? [0.62, 0.55, 0.42] });
-  mode = 'epic'; die.v = [0, 0, 0]; die.w = [0, 0, 0]; shown = won = n; clearTimeout(hint); say([n, S.title], true); wake(); }
+// the other die is not in the play: it is lifted out of the box, and laid down again beside the first at the end
+const beyond = o => [(o.p0[0] < die.p[0] ? -1 : 1) * (half[0] + o.r * 3.2), o.p0[1], deep + o.r * 2.4];
+function spot(o) {   // where there is room for it
+  const far = (o.r + die.r) * 1.04, fits = (x, y) => Math.abs(x) <= half[0] - o.r && Math.abs(y) <= half[1] - o.r && Math.hypot(x - epic.x, y - epic.y) >= far; if (fits(o.p0[0], o.p0[1])) return [o.p0[0], o.p0[1]];
+  for (let k = 0; k < 40; k++) { const a = [0, 1, 0.5, 1.5, 0.25, 0.75, 1.25, 1.75][k % 8] * Math.PI, l = far * (1.02 + 0.15 * Math.floor(k / 8)), x = epic.x + Math.cos(a) * l, y = epic.y + Math.sin(a) * l; if (fits(x, y)) return [x, y]; } return [0, half[1] - o.r]; }
+function aside(e) {
+  const o = dice.find(d => d !== die); if (!o) return; const out = beyond(o), back = e.end - 0.62, rest = o.r * o.kind.H;
+  if (e.t < back) { const u = clamp(e.t / 0.42), f = u * u; o.p = [mix(o.p0[0], out[0], f), o.p0[1], mix(o.p0[2], out[2], Math.sqrt(u))]; e.away = u; }
+  else { if (!e.s.land) { e.s.land = spot(o); } const u = clamp((e.t - back) / 0.5), f = 1 - (1 - u) ** 2, [x, y] = e.s.land; o.p = [mix(out[0], x, f), mix(o.p0[1], y, f), mix(out[2], rest, u ** 2.2)]; e.away = 1 - u; if (u >= 1 && !e.s.laid) { e.s.laid = true; knock(12, false, small(o)); } } }
+function epicStart(name, star = dice.find(d => d.kind.n === 20)) {
+  if (!fx || !star) return; die = star; name ??= nextScene(); const S = SCENES[name], n = S.n ?? 20; Object.assign(epic, { on: true, t: 0, out: 1, end: S.time, scene: S, s: {}, parts: [], quads: [], dust: [], lit: [], dim: 0, rise: 0, line: 0, eyes: [0, 0, 0], look: 1, mark: null, shake: 0, hot: S.hot ?? epic.hot, unit: 80 * U(), p0: [...die.p], q0: [...die.q], leaving: false, n, up: facing(n, 0), gone: false, away: 0, hole: null, flesh: S.flesh ?? [0.40, 0.07, 0.10], bone: S.bone ?? [0.62, 0.55, 0.42] });
+  mode = 'epic'; for (const d of dice) { d.v = [0, 0, 0]; d.w = [0, 0, 0]; d.p0 = [...d.p]; d.n ||= topOf(d).n; } die.n = n; shown = dice.map(d => d.n); clearTimeout(hint); say([n, S.title], true); wake(); }
 function epicStep(dt) {
   const e = epic; e.t += dt; e.parts = []; e.quads = []; e.lit = []; e.red = e.n === 1 ? 1 - 0.65 * ease(0, 0.6, e.t) * (1 - ease(e.end - 1.1, e.end - 0.1, e.t)) : 1; const p = die.p, q = die.q; if (e.leaving) e.out = Math.max(0, e.out - dt / 0.35);
-  e.running = true; e.scene.run(e.t, dt, e.s); e.running = false; if (e.leaving) { die.p = p; die.q = q; } blow(dt); e.shake *= Math.exp(-dt * 6.5);
+  e.running = true; e.scene.run(e.t, dt, e.s); e.running = false; if (e.leaving) { die.p = p; die.q = q; } else aside(e); blow(dt); e.shake *= Math.exp(-dt * 6.5);
   canvas.style.transform = e.shake > 0.4 && !calm.matches ? `translate3d(${(rand(-1, 1) * e.shake * 0.6).toFixed(1)}px,${(rand(-1, 1) * e.shake * 0.6).toFixed(1)}px,0) scale(${(1 + e.shake * 0.0035).toFixed(4)})` : '';
-  if (e.t >= e.end || !e.out) { e.on = false; e.mark = null; e.hot = [0.86, 0.93, 1]; e.parts = []; e.quads = []; e.dust = []; e.hole = null; e.gone = false; e.red = 1; canvas.style.transform = ''; if (!e.leaving) { mode = 'rest'; die.p = [e.x, e.y, die.r * H]; die.q = e.up; } } }
+  if (e.t >= e.end || !e.out) { e.on = false; e.mark = null; e.hot = [0.86, 0.93, 1]; e.parts = []; e.quads = []; e.dust = []; e.hole = null; e.gone = false; e.red = 1; canvas.style.transform = ''; if (!e.leaving) { mode = 'rest'; die.p = [e.x, e.y, die.r * H]; die.q = e.up; if (dice.length > 1) { const o = dice.find(d => d !== die); o.p = [...(e.s.land ?? spot(o)), o.r * o.kind.H]; write(shown); } } } }

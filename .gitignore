@@ -1,4 +1,6 @@
 __pycache__/
-src/dev/
 src/claude/
+src/dev/
 src/figures/raw/
+src/sounds/cut
+src/sounds/raw

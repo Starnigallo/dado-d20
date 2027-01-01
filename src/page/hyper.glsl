@@ -1,7 +1,7 @@
 // THE D100. It is as large as the other dice, and larger inside than outside. Its shell is the shadow that a cube of 4 dimensions throws into our 3: a body with 12 faces, each a diamond. They are windows. Behind them such a cube turns through itself, and behind that lies another world, one for each look
 #define HYPER 0
 #if HYPER > 0
-uniform vec4 uHy[2], uHv[32], uGly[6]; uniform vec3 uFig3[6]; uniform vec2 uFigHow[2];   // uHy: whether it is such a die, its time, how much it flashes, and how clear its number is. uFig3: where that number is, what is right and what is up on it, each as long as it is large. uFigHow: how deep in the other world it still is, and how thick it is. uHv: the 16 corners of the cube, and how near each is in the 4th dimension. uGly: 3 figures: which, where, how large
+uniform vec4 uHy[2], uHv[32], uGly[6]; uniform vec3 uFig3[6]; uniform vec3 uFigHow[2];   // uHy: whether it is such a die, its time, how much it flashes, and how clear its number is. uFig3: where that number is, what is right and what is up on it, each as long as it is large. uFigHow: how deep in the other world it still is, how thick it is, and how much magic there is in the die while it rolls. uHv: the 16 corners of the cube, and how near each is in the 4th dimension. uGly: 3 figures: which, where, how large
 #if STYLE == 1
 const vec3 BEAM = vec3(.05, .85, 1.), BEAM2 = vec3(1., .04, .55), FIGURE = vec3(.62, 1., 1.05);
 #elif STYLE == 2
@@ -86,6 +86,16 @@ vec3 figure(int i, vec3 o, vec3 d, vec3 c) {   // the number of a d100, behind t
   }
   return c;
 }
+vec3 magic(vec3 o, vec3 d, float t, float m) {   // what goes on in a die that rolls: 3 arms of light that whirl round its heart, sparks that are flung out, and lightning. When it lies still, all this falls together into 1 point, and out of that comes the number
+  vec3 c = vec3(0.); float wide = mix(.10, 1., smoothstep(0., .8, m)), from = -dot(o, d); vec3 mid = o + d * from; float R = length(mid) / wide;
+  for (int k = 0; k < 2; k++) {   // 2 whirls that cross
+    float s1 = k == 0 ? 1. : -1., e = .62 + .22 * sin(t * .8 + float(k) * 2.), g = t * .55 * s1 + float(k) * 1.9; vec3 N = vec3(sin(e) * cos(g), sin(e) * sin(g), cos(e)), X = normalize(cross(N, vec3(.3, .9, .1))), Y = cross(N, X); float b = dot(d, N); vec3 q3 = (o - d * dot(o, N) / (abs(b) < .15 ? .15 * sign(b + 1e-5) : b)) / wide; vec2 q = vec2(dot(q3, X), dot(q3, Y)); float r = length(q) + .015, a = atan(q.y, q.x) * s1, turn = a * 3. + 7.5 * log(r) - t * 9.;
+    float arm = pow(.5 + .5 * sin(turn), 7.), thread = pow(.5 + .5 * sin(turn * 2. + 2.5 * noise(q * 7.)), 16.); c += mix(mix(FIGURE, BEAM, .6), mix(BEAM, BEAM2, .75), smoothstep(.06, .55, r)) * (arm * (.25 + .95 * noise(vec2(a * 5., log(r) * 6. - t * 4.))) + thread * .55) * smoothstep(.84, .42, r) * smoothstep(.01, .10, r) * .95; }
+  vec2 u = mid.xy / wide; float w = atan(u.y, u.x), l = length(u) + .02;
+  for (int k = 0; k < 2; k++) { float n = k == 0 ? 13. : 19.; vec2 g = vec2(w / 6.2832 * n + (k == 0 ? t * .9 : -t * .6), log(l) * 3.2 - t * (k == 0 ? 2.6 : 3.7)), f = fract(g) - .5; float h = hash(vec2(mod(floor(g.x), n), floor(g.y)) + float(k) * 31.); f -= .5 * vec2(fract(h * 71.3) - .5, fract(h * 37.9) - .5); f *= vec2(l * 6.2832 / n, l / 3.2); c += mix(FIGURE, BEAM, .4) * step(.50, h) * exp(-dot(f * f, vec2(1100., 15000.))) * 2.6 * smoothstep(.95, .6, l) * smoothstep(.10, .38, l); }   // sparks
+  for (int k = 0; k < 4; k++) { float beat = floor(t * 9. + float(k) * .37), h = hash(vec2(beat, float(k) * 7. + 1.)), on = step(.42, fract(h * 57.)); vec2 to = vec2(cos(h * 6.2832), sin(h * 6.2832)); float al = dot(u, to), off = dot(u, vec2(-to.y, to.x)) + (noise(vec2(al * 9., beat * 3.1 + float(k))) - .5) * .26 * smoothstep(0., .2, al) + (noise(vec2(al * 27., beat * 5.3)) - .5) * .07; c += on * mix(BEAM, FIGURE, .6) * (.0055 / (abs(off) + .0045)) * smoothstep(-.02, .05, al) * smoothstep(.80, .35, al) * .75; }   // lightning
+  c += mix(FIGURE, BEAM, .35) * (exp(-R * R * 90.) * 1.3 + exp(-R * 7.5) * .24) * (.80 + .20 * sin(t * 23.) + .5 * (1. - smoothstep(0., .8, m)));   // its heart
+  return c * smoothstep(0., .10, m); }
 vec3 hyper(int i, vec3 p, vec3 n, vec3 v, vec3 shell, float ed, float fr) {
   float A = uB[i], t = uHy[i].y, flash = uHy[i].z, px = uPx / A * .75, sd = -1.; vec3 o = (p - uC[i]) / A, rd = -v;
   sd = written(i, vec3(0., 0., uDeep + uDist), rd, 0.);   // behind its number the other world steps back
@@ -96,6 +106,7 @@ vec3 hyper(int i, vec3 p, vec3 n, vec3 v, vec3 shell, float ed, float fr) {
     vec3 hue = mix(BEAM2, BEAM, smoothstep(.15, .75, near)); float core = smoothstep(r + px, r - px, d); c = mix(c, hue * (.30 + .95 * sqrt(max(1. - d * d / (r * r), 0.))) * (.45 + .75 * near) * (1. + flash), core * mix(.0, 1., clear) * .92); c += hue * exp(-max(d - r, 0.) / (.022 + .03 * flash)) * (.03 + .10 * near) * (1. + 2.6 * flash) * (1. - core) * mix(.10, 1., clear);
   }
   c *= 1. - .74 * smoothstep(.90, .985, n.z) * uHy[i].w * (1. - uFigHow[i].x) * smoothstep(.05, .16, ed) * (1. - .45 * min(flash, 1.));   // the window with the number goes dark, so that one reads it
+  float m = uFigHow[i].z; if (m > 0.) c = c * (1. - .55 * m) + magic(o, w, t, m);
   c = figure(i, vec3(0., 0., uDeep + uDist), rd, c);
   vec3 r = reflect(-v, n), see = around(p, r, .07); c = c * (1. - fr * .6) + see * fr * .55 * clear + BEAM * .035 * smoothstep(.16, .09, ed);   // the glass of the window
   float open_ = smoothstep(.060 - px, .060 + px, ed); c *= mix(.30, 1., smoothstep(.060, .088, ed)); shell += BEAM * flash * .25; c = mix(shell, c, open_);

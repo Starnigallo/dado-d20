@@ -28,7 +28,7 @@ const KINDS = {
   10: shape(10, [pole, [0, 0, -1], ...Array.from({ length: 10 }, (_, k) => ring(k))], (() => { const top = [0, 2, 4, 6, 8].map(kite), half = top.map((m, i) => i % 2 ? m.map(x => -x) : m); return [...half, ...half.map(m => m.map(x => -x)).reverse()]; })(), { up: (i, V, f, m) => m[2] > 0 ? pole : [0, 0, -1], size: 1.02, mark: 0.35 }),
   12: shape(12, [...signs([1, 1, 1]), ...turns([0, 1 / PHI, PHI]).flatMap(signs)], (() => { const all = turns([0, PHI, 1]).flatMap(signs); return sevens([0, 5, 8, 2, 9, 7, 4, 1, 3, 6, 10, 11].map(i => all[i])); })(), { up: (i, V, f) => V[f[0]], size: 0.98, mark: 0.42 }),
   20: D20,
-  100: { ...shape(100, [...signs([1, 1, 1]), ...turns([2, 0, 0]).flatMap(signs)], sevens(turns([1, 1, 0]).flatMap(signs)), { up: (i, V, f) => V[f.reduce((a, b) => Math.hypot(...V[b]) > Math.hypot(...V[a]) ? b : a)], size: 1.06, mark: 0.62 }), hyper: true } };   // the shadow of a cube of 4 dimensions. Its number does not stand on a face: see hyper.glsl
+  100: { ...shape(100, [...signs([1, 1, 1]), ...turns([2, 0, 0]).flatMap(signs)], sevens(turns([1, 1, 0]).flatMap(signs)), { up: (i, V, f) => V[f.reduce((a, b) => Math.hypot(...V[b]) > Math.hypot(...V[a]) ? b : a)], size: 1.60, mark: 0.62 }), hyper: true } };   // the shadow of a cube of 4 dimensions. Its number does not stand on a face: see hyper.glsl
 const H = D20.H, NORMALS = D20.N, UP = D20.UP, RIGHT = D20.RIGHT;   // the scenes of a 20 and of a 1 are played by a d20
 const turned = q => {   // the matrix of a quaternion
   const [x, y, z, w] = q; return [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), 2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)]; };

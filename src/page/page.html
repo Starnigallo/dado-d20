@@ -85,7 +85,7 @@ const STYLES = [
   { id: 'abissi', name: 'Abissi', font: 'creepster', wide: 1.12, high: 1.06, voice: [['growl', 0.6, 40], ['bubbles', 0.6, 1.3]] }, { id: 'steampunk', name: 'Steampunk', font: 'rye', voice: [['clack', 0.8], ['armour', 0.5], ['sizzle', 0.4, 1.0]] }, { id: 'elfi', name: 'Elfi', font: 'emilys-candy', high: 1.06, fat: 46, voice: [['glint', 3, 0.7], ['choir', 0.5]] }, { id: 'necromanti', name: 'Necromanti', font: 'metal-mania', wide: 1.10, high: 1.08, voice: [['bones', 0.6], ['soul', 0.8]] },
   { id: 'ghiaccio', name: 'Ghiaccio', font: 'iceberg', wide: 1.08, high: 1.02, fat: 40, voice: [['crack', 0.8], ['glint', 7, 0.6]] }, { id: 'inferno', name: 'Inferno', font: 'pirata-one', wide: 1.22, high: 1.12, voice: [['fire', 1.6], ['rumble', 0.7, 1.5]] }, { id: 'cosmo', name: 'Cosmo', font: 'audiowide', wide: 0.72, high: 0.94, voice: [['boom', 0.5], ['hum', 0.9, 2.4, 110]] }];
 // THE NUMBERS. The outlines of the figures of each font, 1000 high, with their left edge, right edge and width
-const FONTS = @FIGURES@, SPELL = { font: 'mystery-quest', fat: 34 };   // SPELL: the figures of a d100, the same in every look
+const FONTS = @FIGURES@, SPELL = { font: 'mystery-quest', fat: 62 };   // SPELL: the figures of a d100, the same in every look
 const cellOf = kind => kind.n === 4 ? 0.62 : 1;   // how much smaller a face is drawn in its square
 const S = 192, REACH = 24;   // each number has a square of S pixels. The picture holds the distance to the rim of the number, up to REACH pixels
 function numbers(kind, look) {
@@ -156,28 +156,26 @@ const fate = n => { const a = new Uint32Array(1), most = 2 ** 32 - 2 ** 32 % n; 
 function tesseract(d) {   // its 16 corners, turned in 4 dimensions, and seen from a place in the 4th
   const { a, b } = d.hy, m = turned(d.q), [ca, sa, cb, sb, cc, sc] = [a, b, a * 0.618].flatMap(x => [Math.cos(x), Math.sin(x)]), out = [];
   for (let i = 0; i < 16; i++) { let [x, y, z, w] = [1, 2, 4, 8].map(k => i & k ? 1 : -1); [x, w] = [x * ca - w * sa, x * sa + w * ca]; [y, z] = [y * cb - z * sb, y * sb + z * cb]; [z, w] = [z * cc - w * sc, z * sc + w * cc]; const k = 0.86 / (3.2 - w); out.push(...times(m, [x * k, y * k, z * k]), (w + 2) / 4); } return out; }
-function figuresOf(d) {   // where the figures of its number stand, and how large they are
-  const { widths } = FONTS[SPELL.font], marks = [...String(d.hy.show)].map(Number), k = 0.62 / 1000; let x = 0; const at = marks.map(m => { const c = x + (widths[m][0] + widths[m][1]) / 2; x += widths[m][2]; return c; }), left = widths[marks[0]][0], last = widths[marks.at(-1)], right = x - last[2] + last[1], size = Math.min(1.14, 1.34 / ((right - left) * k)), out = [];
+function figuresOf(d) {   // where the figures of its number stand, and how large they are: as large as the face has room for
+  const { widths } = FONTS[SPELL.font], marks = [...String(d.hy.show)].map(Number), k = 0.62 / 1000; let x = 0; const at = marks.map(m => { const c = x + (widths[m][0] + widths[m][1]) / 2; x += widths[m][2]; return c; }), left = widths[marks[0]][0], last = widths[marks.at(-1)], right = x - last[2] + last[1], size = Math.min(1.10 / ((right - left) * k / 1.13 + 0.62 / 0.80), 0.84), out = [];
   for (let i = 0; i < 3; i++) out.push(...(i < marks.length ? [marks[i], (at[i] - (left + right) / 2) * k * size, 0, size] : [-1, 0, 0, 1])); return out; }
-// its number leaves the die, grows before one's eyes, and goes back into the face on top. h.out: how long ago it was drawn
-const LEAVES = [0.12, 0.85], STAYS = 1.75, BACK = 2.45;
-function whereFigure(d) {   // its middle, right and up, how far it is out, and how thick
-  const h = d.hy, t = h.out, m = turned(d.q), r = d.r, smooth = (a, b) => { const x = clamp((t - a) / (b - a)); return x * x * (3 - 2 * x); };
-  if (mode === 'hand' || mode === 'fly' || mode === 'flat') return [...add(d.p, [0, 0, r * 0.3]), r * 0.84, 0, 0, 0, r * 0.84, 0, 0, 0];   // while it rolls, the numbers flicker in the middle of it
-  let best = 0, high = -2; d.kind.N.forEach((n, i) => { const z = times(m, n)[2]; if (z > high) { high = z; best = i; } }); const n = times(m, d.kind.N[best]);
-  let u = times(m, d.kind.UP[best]), x = cross(u, n); if (Math.abs(u[1]) < Math.abs(x[1])) [u, x] = [x, u.map(v => -v)]; if (u[1] < 0) { u = u.map(v => -v); x = x.map(v => -v); }   // it lies as the face lies, but never upside down
-  const go = smooth(...LEAVES), back = smooth(STAYS, BACK), over = go * (1 - back), jump = Math.sin(clamp((t - LEAVES[0]) / (LEAVES[1] - LEAVES[0])) * Math.PI) * 0.16, big = Math.min(2.05, 1.72 * half[0] / r / 1.34), size = r * (1 + (big - 1) * over + jump * (1 - back)) * (0.6 + 0.4 * clamp(t / LEAVES[0]));
-  const at = add(add(d.p, n, r * (d.kind.H + 0.004)), [(Math.sign(d.p[0]) * Math.min(Math.abs(d.p[0]) * 0.58, Math.max(half[0] * 0.80 - r * big * 0.67, 0)) - d.p[0]) * over, (r * 0.12 - d.p[1] * 0.30) * over, r * (1.9 + 0.05 * Math.sin(t * 5)) * over]), turn = -2 * Math.PI * (1 - go) * +(t < STAYS) + 0.30 * Math.sin(t * 3.1 + 0.6) * over, tilt = Math.sin(back * Math.PI) * 0.9 - 0.34 * over;   // it turns round itself on its way out, and dives on its way back
-  const X0 = unit(add(x.map(v => v * (1 - over)), [over, 0, 0])), Y0 = unit(add(u.map(v => v * (1 - over)), [0, over, 0])), Z0 = cross(X0, Y0), X = add(X0.map(v => v * Math.cos(turn)), Z0, -Math.sin(turn)), Y = add(Y0.map(v => v * Math.cos(tilt)), cross(X, Y0), Math.sin(tilt));
-  return [...at, ...X.map(v => v * size), ...Y.map(v => v * size), over, 0.17 * over]; }
+// its number comes up from the depth of the die to the face on top, and stays there. h.out: for how long it has been on its way. Meanwhile the die turns on the spot until that face lies straight before the one who looks. h.yaw: how far it has to
+const RISE = [0.15, 1.35], soft = (t, a, b) => { const x = clamp((t - a) / (b - a)); return x * x * (3 - 2 * x); };
+function onTop(d) {   // the face on top: where it looks, and its longer way from corner to corner, which goes from left to right
+  const m = turned(d.q); let best = 0, high = -2; d.kind.N.forEach((n, i) => { const z = times(m, n)[2]; if (z > high) { high = z; best = i; } }); const n = times(m, d.kind.N[best]), x = times(m, d.kind.UP[best]); return { n, x: x[0] < 0 ? x.map(v => -v) : x }; }
+function whereFigure(d) {   // its middle, right and up, how deep it is, and how thick
+  const t = d.hy.out, r = d.r; if (mode === 'hand' || mode === 'fly' || mode === 'flat') return [...d.p, r * 0.62, 0, 0, 0, r * 0.62, 0, 0.35, 0];   // while it rolls, the numbers flicker in the middle of it
+  const { n, x } = onTop(d), y = cross(n, x), go = soft(t, ...RISE), k = go ** 1.15, size = r * (0.16 + 0.84 * k + 0.10 * Math.sin(clamp((t - RISE[1] + 0.22) / 0.44) * Math.PI)), turn = -2 * Math.PI * (1 - soft(t, RISE[0], RISE[0] + 0.72 * (RISE[1] - RISE[0]))), lean = 0.45 * Math.sin(go * Math.PI), Z = add(n.map(v => v * Math.cos(turn)), x, Math.sin(turn)), X = add(x.map(v => v * Math.cos(turn)), n, -Math.sin(turn));
+  return [...add(d.p, n, r * (d.kind.H * (1.9 * k - 0.9) - 0.01)), ...X.map(v => v * size), ...add(y.map(v => v * Math.cos(lean)), Z, Math.sin(lean)).map(v => v * size), 1 - k, 0.05 + 0.22 * Math.sin(go * Math.PI)]; }
 function warp(dt) {   // the other world goes on
   let dark = 0; for (const d of dice) { const h = d.hy; if (!h) continue; const moves = mode === 'hand' || mode === 'fly' || mode === 'flat', idle = Math.min(h.awake / 4, 1), still = calm.matches;
     h.awake = moves ? AWAKE : Math.max(h.awake - dt, 0); const fast = moves ? 1.3 + Math.min(Math.hypot(...d.w), 30) * 0.20 : idle * 0.42 + h.flash * 2.6; if (still) { h.awake = h.flash = 0; } else { h.a += fast * dt; h.b += fast * 0.71 * dt; h.t += dt * (moves ? 1.8 : idle * 0.75 + h.flash * 1.5); }
-    const was = h.out; h.out = moves ? 0 : still ? 9 : Math.min(h.out + dt, 9); if (!moves && was < STAYS && h.out >= STAYS) sfx('whoosh', 0.5, 0.5); if (!moves && was < BACK && h.out >= BACK) { h.flash = Math.max(h.flash, 0.55); sfx('seat'); }
+    const was = h.out; h.out = moves ? 0 : still ? 9 : Math.min(h.out + dt, 9);
+    if (mode === 'rise') { const k = soft(h.out, 0.1, 1.2) - soft(was, 0.1, 1.2); d.q = spin(d.q, [0, 0, h.yaw * k], 1); for (const i of [0, 1]) d.p[i] += h.in[i] * k; if (was < 0.1 && h.out >= 0.1) sfx('whoosh', 0.6, 0.9); if (h.out >= RISE[1]) { mode = 'rest'; sfx('seat'); tell([h.won], h.fresh); } }
     h.flash = h.flash < 0.01 ? 0 : h.flash * Math.exp(-dt * 1.9); const to = moves ? 0.30 : 1; h.sure += (to - h.sure) * (1 - Math.exp(-dt * (moves ? 9 : 7))); if (Math.abs(to - h.sure) < 0.01) h.sure = to;
-    if (!moves && h.out < STAYS) dark = Math.max(dark, 0.50); if (moves) { if ((h.next -= dt) < 0) { h.next = 0.05 + 0.08 * Math.random(); h.show = fate(100); } if (mode !== 'hand' || !still) dark = Math.max(dark, mode === 'hand' ? 0.34 : 0.62); } else h.show = d.n || h.show; }
+    if (mode === 'rise') dark = Math.max(dark, 0.50); if (moves) { if ((h.next -= dt) < 0) { h.next = 0.05 + 0.08 * Math.random(); h.show = fate(100); } if (mode !== 'hand' || !still) dark = Math.max(dark, mode === 'hand' ? 0.34 : 0.62); } }
   const k = 1 - Math.exp(-dt * (dark > dusk ? 5 : 1.7)); dusk += (dark - dusk) * k; if (Math.abs(dark - dusk) < 0.006) dusk = dark; }
-const strange = () => dusk > 0 || dice.some(d => d.hy && (d.hy.awake > 0 || d.hy.flash > 0 || d.hy.sure < 1 || d.hy.out < BACK));
+const strange = () => dusk > 0 || dice.some(d => d.hy && (d.hy.awake > 0 || d.hy.flash > 0 || d.hy.sure < 1 || d.hy.out < 2));
 let base = 75, dice = [make(20)], die = dice[0];   // die: the one that plays in a scene
 let half = [100, 100], mid = [100, 100], deep = 170, dist = 1100, fine = [1, 1];   // fine: how sharp the picture is while something moves, and during a scene
 function fit() {   // the opening of the box is the screen without its rim
@@ -207,19 +205,21 @@ let mode = 'rest', lately = [], /* the last 4 throws, the newest first: the numb
 const hand = { id: null, x: 0, y: 0, from: null, trail: [] }, HINT = () => 'Lancia ' + (dice.length > 1 ? 'i dadi' : 'il dado') + ' con il ' + (matchMedia('(pointer: coarse)').matches ? 'dito' : 'mouse'), total = list => list.reduce((s, n) => s + n, 0), sums = list => list.join(' + ');
 const tellPast = () => { const box = $('past'); box.setAttribute('aria-label', lately.length ? 'Ultimi tiri: ' + lately.map(l => l.length > 1 ? `${total(l)}, cioè ${sums(l)}` : l[0]).join('; ') : ''); box.replaceChildren(...lately.map((l, i) => { const s = document.createElement('span'); s.textContent = total(l); if (l.length > 1) { const m = document.createElement('small'); m.textContent = sums(l); s.append(m); } s.style.opacity = 1 - i * 0.2; return s; })); };
 const facing = (n, turnBy, kind = D20) => {   // the number n on top, read from below, turned a little
-  if (kind.hyper) n = 1; const z = kind.TOP[n - 1], y = kind.n === 4 ? unit(add(kind.N[n % 4], z, -dot(kind.N[n % 4], z)).map(v => -v)) : kind.UP[(kind.first ?? 0) + n - 1], x = cross(y, z), m = [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]], t = m[0] + m[4] + m[8];
+  if (kind.hyper) n = 1; const z = kind.TOP[n - 1], y = kind.hyper ? cross(z, kind.UP[0]) : kind.n === 4 ? unit(add(kind.N[n % 4], z, -dot(kind.N[n % 4], z)).map(v => -v)) : kind.UP[(kind.first ?? 0) + n - 1], x = cross(y, z), m = [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]], t = m[0] + m[4] + m[8];
   let q; if (t > 0) { const s = Math.sqrt(t + 1) * 2; q = [(m[5] - m[7]) / s, (m[6] - m[2]) / s, (m[1] - m[3]) / s, s / 4]; }
   else if (m[0] > m[4] && m[0] > m[8]) { const s = Math.sqrt(1 + m[0] - m[4] - m[8]) * 2; q = [s / 4, (m[3] + m[1]) / s, (m[6] + m[2]) / s, (m[5] - m[7]) / s]; }
   else if (m[4] > m[8]) { const s = Math.sqrt(1 + m[4] - m[0] - m[8]) * 2; q = [(m[3] + m[1]) / s, s / 4, (m[7] + m[5]) / s, (m[6] - m[2]) / s]; }
   else { const s = Math.sqrt(1 + m[8] - m[0] - m[4]) * 2; q = [(m[6] + m[2]) / s, (m[7] + m[5]) / s, s / 4, (m[1] - m[3]) / s]; }
   for (let i = 0; i < 24; i++) q = spin(q, [0, 0, turnBy], 1 / 24); return q; };
+function reach(d) {   // a d100 lies still: its number is drawn, and sets out from the depth
+  const h = d.hy, { x } = onTop(d), turnBy = -Math.atan2(x[1], x[0]); h.fresh = thrown || !h.won; if (h.fresh) h.won = fate(100); h.show = h.won; h.out = 0; h.yaw = turnBy; h.in = [0, 1].map(i => { const m = half[i] - d.r * 0.96; return Math.min(Math.max(d.p[i], -m), m) - d.p[i]; }); mode = 'rise'; }
 function flat() {   // how far each die still has to turn, so that its lower face lies flat
   for (const d of dice) { const { n } = topOf(d), up = times(turned(d.q), d.kind.TOP[n - 1]), axis = cross(up, [0, 0, 1]), l = Math.hypot(...axis); d.turn = { n, w: l > 1e-6 ? unit(axis).map(x => x * Math.asin(Math.min(l, 1))) : [0, 0, 0] }; } left = 0.12; mode = 'flat';
 }
 const special = () => { const d20 = dice.filter(d => d.kind.n === 20); return d20.find(d => d.n === 20) ?? d20.find(d => d.n === 1); };   // the d20 that brings a scene: a 20 comes before a 1
 function write(list) { const star = dice.length < 2 && special(); say(list.length > 1 ? [total(list), sums(list)] : [list[0], dice[0].hy ? { 1: 'Il vuoto', 100: 'Singolarità' }[list[0]] ?? '' : !star ? '' : star.n === 20 ? 'Critico' : 'Fallimento'], true); }
 function tell(list, isNew) {   // the number of each die
-  shown = list; dice.forEach((d, i) => { d.n = list[i]; }); write(list); const star = special();
+  shown = list; dice.forEach((d, i) => { d.n = list[i]; if (d.hy) d.hy.show = d.hy.won = d.n; }); write(list); const star = special();
   if (isNew) { lately = [list, ...lately].slice(0, 4); sfx('engrave', total(list), total(dice.map(d => d.kind.n))); sfx('quill'); if (star) sfx(star.n === 20 ? 'good' : 'bad'); for (const d of dice) if (d.hy) { d.hy.flash = d.n === 100 ? 2.2 : 1; if (d.n === 100 || d.n === 1) sfx(d.n > 1 ? 'good' : 'bad'); for (const s of STYLES[style].voice) sfx(...s); } }
   tellPast(); if (isNew && star) epicStart(nextScene(star.n), star);
 }
@@ -239,7 +239,7 @@ function simulate(dt) {
     if (mode === 'hand') hold(h);
     else if (mode === 'fly') { move(dice, h, half[0], half[1], hits, struck); if (dice.every(d => d.still > 0.12)) flat(); }
     else if (mode === 'drop') { let falls = false; for (const d of dice) { if (d.drop <= 0) continue; const was = d.drop; d.drop -= h; const u = Math.max(d.drop, 0), rest = d.r * d.kind.H; d.p[2] = rest + (u > 0.14 ? ((u - 0.14) * (u - 0.14) + 0) * d.r * 42 : u * (0.14 - u) * d.r * 34); if (was > 0.14 && u <= 0.14) knock(20, false, small(d)); if (was > 0 && u <= 0) knock(5, false, small(d)); falls ||= u > 0; } if (!falls) { mode = 'rest'; } }
-    else if (mode === 'flat') { const s = Math.min(h, left); left -= s; for (const d of dice) { d.q = spin(d.q, d.turn.w.map(x => x / 0.12), s); d.p[2] += (d.r * d.kind.H - d.p[2]) * 0.06; } if (left <= 1e-6) { for (const d of dice) { d.p[2] = d.r * d.kind.H; d.v = [0, 0, 0]; d.w = [0, 0, 0]; } mode = 'rest'; sfx('seat'); const list = dice.map(d => d.hy ? (thrown || !d.hy.won ? d.hy.won = fate(100) : d.hy.won) : d.turn.n); tell(list, thrown || list.join() !== lately[0]?.join()); } }
+    else if (mode === 'flat') { const s = Math.min(h, left); left -= s; for (const d of dice) { d.q = spin(d.q, d.turn.w.map(x => x / 0.12), s); d.p[2] += (d.r * d.kind.H - d.p[2]) * 0.06; } if (left <= 1e-6) { for (const d of dice) { d.p[2] = d.r * d.kind.H; d.v = [0, 0, 0]; d.w = [0, 0, 0]; } if (die.hy) { reach(die); return; } mode = 'rest'; sfx('seat'); const list = dice.map(d => d.turn.n); tell(list, thrown || list.join() !== lately[0]?.join()); } }
   }
   if (epic.on) epicStep(dt); slide(dt); warp(dt);
   if (wanted && mode === 'rest' && !epic.on) { const w = wanted; wanted = null; setDice(w); }
@@ -292,7 +292,7 @@ function reveal(behavior) { const b = strip.children[style]; strip.scrollTo({ le
 function openTray(on) { if (on === opens()) return; if (on) reveal('auto'); tray.classList.toggle('open', on); bag.setAttribute('aria-expanded', on); sfx('press'); }
 function setDice(list) {   // these dice fall into the box, each with its highest number on top
   dice = list.map(make); die = dice[0]; shown = null; thrown = false; const apart = dice.length > 1; for (const d of dice) d.r = sized(d);
-  dice.forEach((d, i) => { d.p = [apart ? (i ? 1 : -1) * (dice[0].r + dice[1].r) * 0.56 : 0, 0, d.r * d.kind.H]; d.q = facing(d.kind.n, -0.22 + 0.5 * i, d.kind); d.drop = calm.matches ? 0 : 0.42 + 0.07 * i; if (d.drop) d.p[2] += (d.drop - 0.14) ** 2 * d.r * 42; });
+  dice.forEach((d, i) => { d.p = [apart ? (i ? 1 : -1) * (dice[0].r + dice[1].r) * 0.56 : 0, 0, d.r * d.kind.H]; d.q = facing(d.kind.n, d.hy ? 0 : -0.22 + 0.5 * i, d.kind); d.drop = calm.matches ? 0 : 0.42 + 0.07 * i; if (d.drop) d.p[2] += (d.drop - 0.14) ** 2 * d.r * 42; });
   if (mode !== 'shut') { mode = 'drop'; plate.classList.remove('off'); clearTimeout(hint); say(HINT()); } wake(); }
 function dress(n) {   // the dice take another look, where they are
   if (n === style || !STYLES[n]) return; style = n; keep.set('style', STYLES[n].id); sfx('pick'); if (ready) try { put(n); } catch (e) { console.error(e); put(0); } tellLook(); wake(); }

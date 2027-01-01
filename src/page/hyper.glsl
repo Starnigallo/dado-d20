@@ -1,7 +1,7 @@
 // THE D100. It is as large as the other dice, and larger inside than outside. Its shell is the shadow that a cube of 4 dimensions throws into our 3: a body with 12 faces, each a diamond. They are windows. Behind them such a cube turns through itself, and behind that lies another world, one for each look
 #define HYPER 0
 #if HYPER > 0
-uniform vec4 uHy[2], uHv[32], uGly[6]; uniform vec3 uFig3[6]; uniform vec2 uFigHow[2];   // uHy: whether it is such a die, its time, how much it flashes, and how clear its number is. uFig3: where that number is, what is right and what is up on it, each as long as it is large. uFigHow: how far it is out of the die, and how thick it is. uHv: the 16 corners of the cube, and how near each is in the 4th dimension. uGly: 3 figures: which, where, how large
+uniform vec4 uHy[2], uHv[32], uGly[6]; uniform vec3 uFig3[6]; uniform vec2 uFigHow[2];   // uHy: whether it is such a die, its time, how much it flashes, and how clear its number is. uFig3: where that number is, what is right and what is up on it, each as long as it is large. uFigHow: how deep in the other world it still is, and how thick it is. uHv: the 16 corners of the cube, and how near each is in the 4th dimension. uGly: 3 figures: which, where, how large
 #if STYLE == 1
 const vec3 BEAM = vec3(.05, .85, 1.), BEAM2 = vec3(1., .04, .55), FIGURE = vec3(.62, 1., 1.05);
 #elif STYLE == 2
@@ -73,30 +73,32 @@ float written(int i, vec3 o, vec3 d, float deep) {   // how far inside a figure 
   vec3 X = uFig3[i * 3 + 1], Y = uFig3[i * 3 + 2], N = normalize(cross(X, Y)); float large = length(X), b = dot(N, d); if (abs(b) < .02) return -1.; vec3 q = o + d * (dot(uFig3[i * 3] - N * deep * large - o, N) / b) - uFig3[i * 3]; vec2 u = vec2(dot(q, X), dot(q, Y)) / (large * large); float sd = -1.;
   for (int g = 0; g < 3; g++) { vec4 G = uGly[i * 3 + g]; if (G.x < 0.) break; vec2 a = (u - G.yz) / G.w; if (max(abs(a.x), abs(a.y)) < .49) { vec2 at = (vec2(mod(G.x, 5.), floor(G.x / 5.)) + vec2(a.x + .5, .5 - a.y)) / vec2(5., 4.); sd = max(sd, ((i == 0 ? textureLod(uNum, at, 0.).r : textureLod(uNum2, at, 0.).r) - .5) * .25 * G.w); } }
   return sd; }
-vec3 figure(int i, vec3 o, vec3 d, vec3 c) {   // the number of a d100, over all that was drawn. It has a body: layers that lie one behind the other, dark at its sides and bright in front
+vec3 figure(int i, vec3 o, vec3 d, vec3 c) {   // the number of a d100, behind the frames of its windows. It has a body: layers that lie one behind the other, dark at its sides and bright in front
   if (uHy[i].x < .5) return c; vec3 X = uFig3[i * 3 + 1], Y = uFig3[i * 3 + 2], N = normalize(cross(X, Y)); float large = length(X), far = dot(uFig3[i * 3] - o, d); vec3 m = o + d * far - uFig3[i * 3]; if (dot(m, m) > large * large * 1.2) return c;
-  float sure = uHy[i].w, flash = uHy[i].z, free = uFigHow[i].x, thick = uFigHow[i].y, px = uPx / large * .75, front = dot(N, d) < 0. ? 1. : -1.;
+  float sure = uHy[i].w, flash = uHy[i].z, deep = uFigHow[i].x, lit = 1. - .55 * deep, thick = uFigHow[i].y, px = uPx / large * .75, front = dot(N, d) < 0. ? 1. : -1.;
   for (int k = 8; k >= 0; k--) {   // from the back to the front
     if (thick < .004 && k > 0) continue; float z = float(k) / 8., sd = written(i, o, d, (front > 0. ? z : 1. - z) * thick), ink = smoothstep(-px, px, sd) * sure;
-    if (k > 0) { c = mix(c, mix(BEAM, BEAM2, .45) * mix(.28, .07, z) * (1. + flash), ink); continue; }
-    c += mix(BEAM, vec3(1., .05, .03), uState[i].y) * sure * (1. - ink) * exp(min(sd, 0.) / .024) * smoothstep(-.115, -.05, sd) * (.16 + .22 * flash + .16 * free); if (ink <= 0.) continue;
+    if (k > 0) { c = mix(c, mix(BEAM, BEAM2, .45) * mix(.28, .07, z) * (1. + flash) * lit, ink); continue; }
+    c += mix(BEAM, vec3(1., .05, .03), uState[i].y) * sure * (1. - ink) * exp(min(sd, 0.) / .024) * smoothstep(-.115, -.05, sd) * (.16 + .30 * flash + .25 * deep); if (ink <= 0.) continue;
     vec2 g = vec2(written(i, o + X * .020, d, 0.), written(i, o + Y * .020, d, 0.)) - sd; float rise_ = dot(g / max(length(g), 1e-4), vec2(.55, -.83)) * front * smoothstep(.046, .020, sd);   // its edges are cut at a slant, like those of a letter in metal
-    vec3 top = mix(mix(BEAM, FIGURE, .15) * .50, mix(FIGURE, BEAM, .38) * (.50 + .26 * smoothstep(-.3, .3, dot(m, Y) / (large * large))), smoothstep(.004, .016, sd)); top *= 1. + .75 * rise_; top += FIGURE * .30 * max(rise_, 0.); top = mix(top, vec3(.95, .05, .03), uState[i].y) * (1. + .55 * flash) + uHotC * uState[i].x * .4;
+    vec3 top = mix(mix(BEAM, FIGURE, .15) * .55, mix(FIGURE, BEAM, .22) * (.72 + .30 * smoothstep(-.3, .3, dot(m, Y) / (large * large))), smoothstep(.004, .016, sd)); top *= 1. + .75 * rise_; top += FIGURE * .30 * max(rise_, 0.); top = mix(top, vec3(.95, .05, .03), uState[i].y) * (1. + .55 * flash) + uHotC * uState[i].x * .4; top *= lit;
     c = mix(c, top * (1. - .80 * smoothstep(.007 + px, .001, sd)), ink);   // a dark line round it, so that it stands out from any world
   }
   return c;
 }
 vec3 hyper(int i, vec3 p, vec3 n, vec3 v, vec3 shell, float ed, float fr) {
   float A = uB[i], t = uHy[i].y, flash = uHy[i].z, px = uPx / A * .75, sd = -1.; vec3 o = (p - uC[i]) / A, rd = -v;
-  sd = written(i, vec3(0., 0., uDeep + uDist), rd, 0.);   // where its number lies on it, the world behind steps back
+  sd = written(i, vec3(0., 0., uDeep + uDist), rd, 0.);   // behind its number the other world steps back
   float clear = mix(1., smoothstep(-.012, -.100, sd), uHy[i].w * (1. - uFigHow[i].x));
   vec3 w = refract(rd, n, .965); vec2 q = (o.xy + w.xy * ((o.z + 1.8) / max(-w.z, .3))) * 1.22; vec3 c = beyond(q, t); c *= (.10 + .52 * smoothstep(0., .9, max(c.r, max(c.g, c.b)))) * mix(.16, 1., clear) * (1. + 1.7 * flash) * mix(.45, 1., smoothstep(.05, .30, ed));   // dark, and darker towards the frame: one looks into the deep
   for (int j = 0; j < 4; j++) for (int a = 0; a < 16; a++) {   // the 32 edges of the cube
     if (((a >> j) & 1) == 1) continue; vec4 P = uHv[i * 16 + a], Q = uHv[i * 16 + (a | (1 << j))]; vec3 e = Q.xyz - P.xyz, m = o - P.xyz; float ee = dot(e, e), eb = dot(e, w), me = dot(m, e), mb = dot(m, w), k = clamp((me - mb * eb) / max(ee - eb * eb, 1e-4), 0., 1.), s = max(eb * k - mb, 0.), d = length(m + w * s - e * k), near = mix(P.w, Q.w, k), r = .005 + .013 * near;
     vec3 hue = mix(BEAM2, BEAM, smoothstep(.15, .75, near)); float core = smoothstep(r + px, r - px, d); c = mix(c, hue * (.30 + .95 * sqrt(max(1. - d * d / (r * r), 0.))) * (.45 + .75 * near) * (1. + flash), core * mix(.0, 1., clear) * .92); c += hue * exp(-max(d - r, 0.) / (.022 + .03 * flash)) * (.03 + .10 * near) * (1. + 2.6 * flash) * (1. - core) * mix(.10, 1., clear);
   }
+  c *= 1. - .74 * smoothstep(.90, .985, n.z) * uHy[i].w * (1. - uFigHow[i].x) * smoothstep(.05, .16, ed) * (1. - .45 * min(flash, 1.));   // the window with the number goes dark, so that one reads it
+  c = figure(i, vec3(0., 0., uDeep + uDist), rd, c);
   vec3 r = reflect(-v, n), see = around(p, r, .07); c = c * (1. - fr * .6) + see * fr * .55 * clear + BEAM * .035 * smoothstep(.16, .09, ed);   // the glass of the window
-  float open_ = smoothstep(.060 - px, .060 + px, ed); c *= mix(.30, 1., smoothstep(.060, .088, ed)); shell += BEAM * flash * .25; c = mix(shell, c, max(open_, (1. - clear) * .90));
+  float open_ = smoothstep(.060 - px, .060 + px, ed); c *= mix(.30, 1., smoothstep(.060, .088, ed)); shell += BEAM * flash * .25; c = mix(shell, c, open_);
   return c;
 }
 #endif

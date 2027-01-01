@@ -249,9 +249,6 @@ void main() {
     if (edge > -uPx) c = mix(c, rim(q, max(edge, 0.)), smoothstep(-uPx, uPx, edge));
   }
   int near = deep[0] < deep[1] ? 0 : 1; for (int k = 0; k < 2; k++) { int i = k == 0 ? 1 - near : near; if (cover[i] > 0. && !(k == 0 && cover[near] >= 1.)) c = mix(c, resin(i, uC[i] + uR[i] * on[i] * uB[i], on[i], side[i], v), cover[i]); }   // the farther die first
-#if HYPER > 0
-  for (int i = 0; i < uDice; i++) c = figure(i, ro, rd, c);
-#endif
   vec2 z = (css - uMid) / (uHalf + 40.); c *= max(1. - (.24 + .34 * uDim) * dot(z, z), .05);
   O = vec4(film(c) + (hash(gl_FragCoord.xy) - .5) / 255., 1.);
 }

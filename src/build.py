@@ -17,7 +17,7 @@ def swap(a, b):
 
 
 numbers = json.loads(read("page/numbers.json"))
-HOOK = "window.__d20 = { epic, epicStart, nextScene, tell, setDice, choose, dress, STYLES, get style() { return style; }, KINDS, facing, get mode() { return mode; }, get fine() { return fine; }, gl, SCENES, get die() { return die; }, get dice() { return dice; }, get shown() { return shown; }, get tape() { return tape; }, reel, get fx() { return fx; }, simulate, draw, say, go, top: () => dice.map(d => topOf(d).n), fate, get dusk() { return dusk; }, NOISES, TURN, stage, get audio() { return audio; }, get air() { return air; }, cover, openBox, get missed() { return missed; } };\n"
+HOOK = "window.__d20 = { epic, epicStart, nextScene, tell, setDice, choose, dress, STYLES, get style() { return style; }, KINDS, facing, get mode() { return mode; }, get fine() { return fine; }, gl, SCENES, get die() { return die; }, get dice() { return dice; }, get shown() { return shown; }, get tape() { return tape; }, reel, get fx() { return fx; }, simulate, draw, say, go, top: () => dice.map(d => topOf(d).n), fate, whereFigure, get dusk() { return dusk; }, NOISES, TURN, stage, get audio() { return audio; }, get air() { return air; }, cover, openBox, get missed() { return missed; } };\n"
 for mark, text in {
     "@FONT@": read("page/cinzel.b64"), "@OAK@": read("page/oak.glsl"), "@SHADER@": read("page/shader.glsl").replace("@LIGHT@", read("page/light.glsl")).replace("@SKINS@", read("page/skins.glsl")).replace("@HYPER@", read("page/hyper.glsl")),
     "@PUPPET-PLACE@": read("page/puppet-place.glsl"), "@PUPPET@": read("page/puppet.glsl"), "@SPARKS-PLACE@": read("page/sparks-place.glsl"), "@SPARKS@": read("page/sparks.glsl").replace("@LIGHT@", read("page/light.glsl")),
@@ -35,7 +35,7 @@ if kind != "app":
 
 # the app: an icon, a name, and a copy on the phone for when there is no network
 page, n = re.subn(r'<meta name="claude:search"[^>]*>\n', "", page); assert n == 1
-swap('<meta name="theme-color"', '''<meta name="description" content="Una scatola di rovere con uno o due dadi, da d4 a d20 più un d100 iperdimensionale, in 11 stili: si lanciano con il dito. Con un 20 succede qualcosa di epico, con un 1 un disastro.">
+swap('<meta name="theme-color"', '''<meta name="description" content="Una scatola di rovere con uno o due dadi, da d3 a d20 più un d100 iperdimensionale, in 11 stili: si lanciano con il dito. Con un 20 succede qualcosa di epico, con un 1 un disastro.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">

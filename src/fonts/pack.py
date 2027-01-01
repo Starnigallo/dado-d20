@@ -7,7 +7,7 @@ from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 
-FONTS = {"oxanium": 800, "new-rocker": 400, "creepster": 400, "rye": 400, "emilys-candy": 400, "metal-mania": 400, "iceberg": 400, "pirata-one": 400, "audiowide": 400}
+FONTS = {"oxanium": 800, "new-rocker": 400, "creepster": 400, "rye": 400, "emilys-candy": 400, "metal-mania": 400, "iceberg": 400, "pirata-one": 400, "audiowide": 400, "mystery-quest": 400}
 out = pathlib.Path(__file__).parent.parent / "page" / "numbers.json"; all_ = json.loads(out.read_text()); all_ = {"cinzel": all_.get("cinzel", all_)}
 for name, weight in FONTS.items():
     font = TTFont(pathlib.Path(sys.argv[1]) / f"node_modules/@fontsource/{name}/files/{name}-latin-{weight}-normal.woff2"); glyphs, cmap = font.getGlyphSet(), font.getBestCmap(); names = [cmap[ord(d)] for d in "0123456789"]

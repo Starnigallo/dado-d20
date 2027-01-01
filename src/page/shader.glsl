@@ -10,7 +10,7 @@ uniform float uB[2];   // its radius
 uniform mat3 uR[2];
 uniform vec4 uK[2], uState[2];   // uK: how many pairs of faces, how many faces, how far they are from the middle, and whether the faces have no opposite, as on a d4. uState: the light of a 20, the red of the numbers on a 1, how much the other numbers step back, the light of a 1
 uniform float uCell[2];   // how much of a face its picture holds
-uniform vec3 uN[20], uX[40], uY[40];   // the faces of each. Number n and the last but n are opposite. Right and up on each face, as its number is read
+uniform vec3 uN[24], uX[40], uY[40];   // the faces of each. Number n and the last but n are opposite, but not where uK says so. A face that is farther from the middle than the others has a shorter arrow. Right and up on each face, as its number is read
 uniform sampler2D uNum, uNum2;
 vec3 leak(int i);   // the light that a d100 lets out
 // what happens in a scene: figures that rise out of the bottom of the box, marks on the wood, and a hole in it
@@ -21,19 +21,19 @@ uniform vec4 uMarkAt, uMarkHow, uHole, uHoleHow;   // the middle, half size and 
 float fbm(vec2 p) { float s = 0., a = .5; for (int i = 0; i < 4; i++) { s += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= .5; } return s; }
 
 // ---- a die as slabs, in its own space with radius 1 ----
-vec3 face(int i, int f) { int c = int(uK[i].x); return f < c ? uN[i * 10 + f] : -uN[i * 10 + int(uK[i].y) - 1 - f]; }
+vec3 face(int i, int f) { int c = int(uK[i].x); return f < c ? uN[i * 12 + f] : -uN[i * 12 + int(uK[i].y) - 1 - f]; }
 void slabs(int i, vec3 o, vec3 d, out float n, out float f, out int side) {
   n = -1e9; f = 1e9; side = 0; int c = int(uK[i].x), all = int(uK[i].y); float H = uK[i].z; bool open = uK[i].w > .5;
-  for (int k = 0; k < 10; k++) {
+  for (int k = 0; k < 12; k++) {
     if (k >= c) break;
-    vec3 N = uN[i * 10 + k]; float a = dot(N, o), b = dot(N, d); b = abs(b) < 1e-6 ? 1e-6 : b;
+    vec3 N = uN[i * 12 + k]; float a = dot(N, o), b = dot(N, d); b = abs(b) < 1e-6 ? 1e-6 : b;
     if (open) { float t = (H - a) / b; if (b > 0.) f = min(f, t); else if (t > n) { n = t; side = k; } continue; }
     float s = sign(b), t = (-H * s - a) / b;
     if (t > n) { n = t; side = b < 0. ? k : all - 1 - k; }
     f = min(f, (H * s - a) / b);
   }
 }
-float outside(int i, vec3 p) { float m = -1.; int c = int(uK[i].x); bool open = uK[i].w > .5; for (int k = 0; k < 10; k++) { if (k >= c) break; float a = dot(uN[i * 10 + k], p); m = max(m, open ? a : abs(a)); } return m - uK[i].z; }
+float outside(int i, vec3 p) { float m = -1.; int c = int(uK[i].x); bool open = uK[i].w > .5; for (int k = 0; k < 12; k++) { if (k >= c) break; float a = dot(uN[i * 12 + k], p); m = max(m, open ? a : abs(a)); } return m - uK[i].z; }
 // what the dice leave of a light of some size: 0 in their shadow, 1 far from it. A die throws none on itself: own is its number
 float past(vec3 p, vec3 l, float wide, int own) {
   float lit = 1.;
@@ -161,8 +161,8 @@ vec3 leak(int i) { return uHy[i].x * mix(BEAM, BEAM2, .35) * (.10 + .30 * uDim +
 vec3 leak(int i) { return vec3(0.); }
 #endif
 vec3 resin(int i, vec3 p, vec3 b, int f, vec3 v) {
-  vec3 m = vec3(0.), F = face(i, f), X = uX[i * 20 + f], Y = uY[i * 20 + f]; float H = uK[i].z; int count = int(uK[i].x); bool open = uK[i].w > .5; mat3 R = uR[i];
-  for (int k = 0; k < 10; k++) { if (k >= count) break; float s = dot(uN[i * 10 + k], b); m += uN[i * 10 + k] * (smoothstep(.044, 0., H - s) - (open ? 0. : smoothstep(.044, 0., H + s))); }   // round edges and corners
+  vec3 m = vec3(0.), F = normalize(face(i, f)), X = uX[i * 20 + f], Y = uY[i * 20 + f]; float H = uK[i].z; int count = int(uK[i].x); bool open = uK[i].w > .5; mat3 R = uR[i];
+  for (int k = 0; k < 12; k++) { if (k >= count) break; vec3 N = uN[i * 12 + k]; float u = length(N), s = dot(N, b); m += N / u * (smoothstep(.044, 0., (H - s) / u) - (open ? 0. : smoothstep(.044, 0., (H + s) / u))); }   // round edges and corners
   m = normalize(m); float bent = smoothstep(.9995, .985, dot(m, F));   // 1 on the round edges, which flash. The faces only gleam
   float cs = uCell[i]; vec2 uv = vec2(dot(b, X), dot(b, Y)), at = clamp(uv * cs + .5, .006, .994), cell = vec2(f % 5, f / 5), e = vec2(1.5 / 192., 0.);
   #define SEEN(q) ((cell + vec2((q).x, 1. - (q).y)) / vec2(5., 4.))
@@ -180,7 +180,7 @@ vec3 resin(int i, vec3 p, vec3 b, int f, vec3 v) {
   float fr = .055 + .8 * pow(1. - nv, 5.);
 #if STYLE > 0
   Spot o; o.b = b; o.deep = b + float(i) * 3.7 + refract(-v, R * m, .66) * R * .30; o.uv = uv; o.f = float(f) + float(i) * 23.; o.sd = sd; o.px = uPx / uB[i] * .75; o.ed = 9.; vec3 E = X;
-  for (int k = 0; k < 10; k++) { if (k >= count) break; vec3 N = uN[i * 10 + k]; float s = dot(N, b); if (!open && s < 0.) { N = -N; s = -s; } float g = dot(N, F); if (abs(g) > .999) continue; float e = (H - s) / sqrt(1. - g * g); if (e < o.ed) { o.ed = e; E = N; } }
+  for (int k = 0; k < 12; k++) { if (k >= count) break; vec3 N = uN[i * 12 + k]; float u = length(N), s = dot(N, b) / u; N /= u; if (!open && s < 0.) { N = -N; s = -s; } float g = dot(N, F); if (abs(g) > .999) continue; float e = (H / u - s) / sqrt(1. - g * g); if (e < o.ed) { o.ed = e; E = N; } }
   o.along = dot(b, normalize(cross(F, E))); Skin k = skin(o); float back = mix(1., mix(.60, 1.08, open ? smoothstep(.12, .24, dot(b, uWin[i])) : step(.999, dot(F, uWin[i]))), uState[i].z);   // the numbers that were not thrown step back
   n = normalize(R * normalize(cut + (X * k.slope.x + Y * k.slope.y) * (1. - ink))); nl = max(dot(n, l), 0.); r = reflect(-v, n); if (dot(r, R * F) < 0.) r = reflect(r, n);
   vec3 body = mix(k.base, k.ink, ink); float metal = mix(k.metal, k.inkMetal, ink), rough = mix(mix(k.rough, .22, bent), .30, ink); vec3 hv = normalize(l + v), see = around(p, r, rough);
@@ -249,6 +249,9 @@ void main() {
     if (edge > -uPx) c = mix(c, rim(q, max(edge, 0.)), smoothstep(-uPx, uPx, edge));
   }
   int near = deep[0] < deep[1] ? 0 : 1; for (int k = 0; k < 2; k++) { int i = k == 0 ? 1 - near : near; if (cover[i] > 0. && !(k == 0 && cover[near] >= 1.)) c = mix(c, resin(i, uC[i] + uR[i] * on[i] * uB[i], on[i], side[i], v), cover[i]); }   // the farther die first
+#if HYPER > 0
+  for (int i = 0; i < uDice; i++) c = figure(i, ro, rd, c);
+#endif
   vec2 z = (css - uMid) / (uHalf + 40.); c *= max(1. - (.24 + .34 * uDim) * dot(z, z), .05);
   O = vec4(film(c) + (hash(gl_FragCoord.xy) - .5) / 255., 1.);
 }

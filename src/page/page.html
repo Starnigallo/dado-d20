@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dado giochi di ruolo</title>
-<meta name="claude:search" content="Una scatola di legno di rovere in 3D realistico che riempie tutto lo schermo, con dentro uno o due dadi ombra di resina nera e numeri bianchi. Si sceglie tra d4, d6, d8, d10, d12, d20 e un d100 iperdimensionale, un guscio con dentro un ipercubo che ruota in 4 dimensioni e un altro mondo per ogni stile, in 11 stili (cyberpunk, vampiri, fantasy, abissi, steampunk, elfi, necromanti, ghiaccio, inferno, cosmo), e si possono tirare due dadi insieme, anche diversi: dice il numero di ognuno e la somma. Si lanciano con il dito: rotolano, si urtano e sbattono sulle pareti, con suoni registrati dal vero. Con un 20 critico su un d20 si anima una scena epica, ogni volta diversa: drago, orco, goblin, mago, guerriero, fulmini o pioggia di spade. Con un 1, il fallimento critico, ne parte una disastrosa: mimic, Morte con la falce, kraken, botola, gallina, spada spezzata. Un dice roller per giochi di ruolo e da tavolo.">
+<meta name="claude:search" content="Una scatola di legno di rovere in 3D realistico che riempie tutto lo schermo, con dentro uno o due dadi ombra di resina nera e numeri bianchi. Si sceglie tra d3 (un cristallo a tre lati), d4, d6, d8, d10, d12, d20 e un d100 iperdimensionale, un guscio con dentro un ipercubo che ruota in 4 dimensioni e un altro mondo per ogni stile, in 11 stili (cyberpunk, vampiri, fantasy, abissi, steampunk, elfi, necromanti, ghiaccio, inferno, cosmo), e si possono tirare due dadi insieme, anche diversi: dice il numero di ognuno e la somma. Si lanciano con il dito: rotolano, si urtano e sbattono sulle pareti, con suoni registrati dal vero. Con un 20 critico su un d20 si anima una scena epica, ogni volta diversa: drago, orco, goblin, mago, guerriero, fulmini o pioggia di spade. Con un 1, il fallimento critico, ne parte una disastrosa: mimic, Morte con la falce, kraken, botola, gallina, spada spezzata. Un dice roller per giochi di ruolo e da tavolo.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3a2413">
 <style>
@@ -34,8 +34,9 @@ canvas.held{cursor:grabbing}
 #tray.open{opacity:1;visibility:visible;transform:translate(-50%,0)}
 #tray div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
 #tray button{height:62px;padding:0;border:0;border-radius:6px;font:inherit;color:#b4b8c1;background:#0d0e11;box-shadow:inset 0 1px 3px #000,0 1px 0 #ffffff14;display:grid;place-items:center;align-content:center;gap:5px;cursor:pointer}
-#tray .row{gap:5px}
-#tray .row button{font-size:13px}
+#tray .row{gap:4px}
+#tray .row button{font-size:12.5px}
+#tray .row .die{width:24px;height:24px}
 #tray .many button{height:44px}
 #tray button[aria-checked=true]{color:#fff;background:linear-gradient(#5b3a1d,#744a25);box-shadow:inset 0 1px 0 #c79a63,0 0 0 1px #050506}
 #tray button:focus-visible,#bag:focus-visible{outline:2px solid #dfe3ea;outline-offset:2px;border-radius:8px}
@@ -44,7 +45,7 @@ canvas.held{cursor:grabbing}
 #tray .looks button{height:82px;font-size:11px;touch-action:pan-x}
 #tray .looks i{width:58px;height:54px;border-radius:5px;background:url(data:image/webp;base64,@LOOKS@) 0 50%/auto 58px}
 #tray [hidden]{display:none}
-@media (max-width:359px){#plate{min-width:92px;padding:0 15px;font-size:11.5px}#front{gap:4px}}
+@media (max-width:359px){#tray .row{gap:3px}#tray .row button{font-size:11px}#plate{min-width:92px;padding:0 15px;font-size:11.5px}#front{gap:4px}}
 #sound{justify-self:end;width:44px;height:44px;padding:11px;border:0;background:none;color:inherit;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 1px 1px #000)}
 #sound:focus-visible{outline:2px solid #dfe3ea;outline-offset:-3px;border-radius:8px}
 #sound svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -84,7 +85,7 @@ const STYLES = [
   { id: 'abissi', name: 'Abissi', font: 'creepster', wide: 1.12, high: 1.06, voice: [['growl', 0.6, 40], ['bubbles', 0.6, 1.3]] }, { id: 'steampunk', name: 'Steampunk', font: 'rye', voice: [['clack', 0.8], ['armour', 0.5], ['sizzle', 0.4, 1.0]] }, { id: 'elfi', name: 'Elfi', font: 'emilys-candy', high: 1.06, fat: 46, voice: [['glint', 3, 0.7], ['choir', 0.5]] }, { id: 'necromanti', name: 'Necromanti', font: 'metal-mania', wide: 1.10, high: 1.08, voice: [['bones', 0.6], ['soul', 0.8]] },
   { id: 'ghiaccio', name: 'Ghiaccio', font: 'iceberg', wide: 1.08, high: 1.02, fat: 40, voice: [['crack', 0.8], ['glint', 7, 0.6]] }, { id: 'inferno', name: 'Inferno', font: 'pirata-one', wide: 1.22, high: 1.12, voice: [['fire', 1.6], ['rumble', 0.7, 1.5]] }, { id: 'cosmo', name: 'Cosmo', font: 'audiowide', wide: 0.72, high: 0.94, voice: [['boom', 0.5], ['hum', 0.9, 2.4, 110]] }];
 // THE NUMBERS. The outlines of the figures of each font, 1000 high, with their left edge, right edge and width
-const FONTS = @FIGURES@;
+const FONTS = @FIGURES@, SPELL = { font: 'mystery-quest', fat: 34 };   // SPELL: the figures of a d100, the same in every look
 const cellOf = kind => kind.n === 4 ? 0.62 : 1;   // how much smaller a face is drawn in its square
 const S = 192, REACH = 24;   // each number has a square of S pixels. The picture holds the distance to the rim of the number, up to REACH pixels
 function numbers(kind, look) {
@@ -94,8 +95,9 @@ function numbers(kind, look) {
     const marks = [...String(m)].map(Number), k = tall * (marks.length > 1 && sides !== 20 ? 0.86 : 1), first = WIDTHS[marks[0]][0], last = WIDTHS[marks.at(-1)], all = marks.reduce((s, d) => s + WIDTHS[d][2], 0) - first - (last[2] - last[1]); let x = -first - all / 2;
     const [a, b] = (sides === 4 ? [k * 0.78, k * 1.45] : [k, k]).map((v, i) => v * (i ? high : wide)), at = (dx, dy) => g.setTransform(-uy * a, ux * a, ux * b, uy * b, X - uy * dx * a + ux * (dy * b - down), Y + ux * dx * a + uy * (dy * b - down));   // the faces of a d4 are so steep that from above its numbers look flat: they are drawn taller
     for (const d of marks) { at(x, -500); const p = new Path2D(FIGURES[d]); g.fill(p); if (fat) { g.lineWidth = fat; g.stroke(p); } x += WIDTHS[d][2]; } if (sides > 9 && !kind.hyper && (m === 6 || m === 9)) { at(0, -500); g.fillRect(-330, -250, 660, 95); } };   // the line that tells a 6 from a 9
-  for (let i = 0; i < sides; i++) { const X = (i % 5 + 0.5) * S, Y = (Math.floor(i / 5) + 0.5) * S;
+  for (let i = 0; i < (kind.first ?? 0) + sides; i++) { const X = (i % 5 + 0.5) * S, Y = (Math.floor(i / 5) + 0.5) * S;
     if (sides === 4) for (const j of kind.FACES[i]) { const dx = dot(kind.V[j], kind.RIGHT[i]), dy = dot(kind.V[j], kind.UP[i]), l = Math.hypot(dx, dy), far = 0.45 * S * cellOf(kind); write(j + 1, X + dx / l * far, Y - dy / l * far, [dx / l, -dy / l], 0); }
+    else if (i < (kind.first ?? 0)) continue; else if (kind.first) write(i - kind.first + 1, X, Y, [0, -1], 0);
     else if (kind.hyper) write(i, X, Y, [0, -1], 0);   // a d100 puts its number together from single figures
     else write(i + 1, X, Y, [0, -1], sides === 20 ? (i < 9 ? 0.066 : 0.092) * S : sides === 8 ? 0.07 * S : -kind.low[i] * 0.45 * S); }
   const a = g.getImageData(0, 0, w, h).data, far = 1e9, out = new Float32Array(w * h), inn = new Float32Array(w * h);
@@ -135,8 +137,8 @@ function build() {
 let written = {}, dealt = '';   // the pictures of the numbers that were needed so far, and the dice that the graphics card knows
 function deal(list) {   // tells the graphics card what the dice look like
   const key = list.map(d => d.kind.n).join(); if (key === dealt) return; dealt = key; const u = main.where, put = (name, k, v) => gl.uniform3fv(u[name + '[0]'], new Float32Array(v.flat())), pad = (v, n) => [...v, ...Array(n - v.length).fill([0, 0, 0])];
-  const k = [0, 1].map(i => (list[i] ?? list[0]).kind), pairs = kind => kind.open ? 4 : kind.N.length / 2; put('uN', 0, k.flatMap(x => pad(x.N.slice(0, pairs(x)), 10))); put('uX', 0, k.flatMap(x => pad(x.RIGHT, 20))); put('uY', 0, k.flatMap(x => pad(x.UP, 20))); gl.uniform4fv(u['uK[0]'], k.flatMap(x => [pairs(x), x.N.length, x.H, +x.open])); gl.uniform1fv(u['uCell[0]'], k.map(cellOf));
-  k.forEach((x, i) => { gl.activeTexture(i ? gl.TEXTURE7 : gl.TEXTURE0); const look = STYLES[style], own = [x.n, look.font, look.fat].join(); if (written[own]) return gl.bindTexture(gl.TEXTURE_2D, written[own]); const { w, h, data } = numbers(x, look); gl.bindTexture(gl.TEXTURE_2D, written[own] = gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, data); for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v); }); }
+  const k = [0, 1].map(i => (list[i] ?? list[0]).kind), pairs = kind => kind.open ? kind.N.length : kind.N.length / 2; put('uN', 0, k.flatMap(x => pad(x.N.slice(0, pairs(x)).map((n, i) => n.map(v => v * x.H / x.FAR[i])), 12))); put('uX', 0, k.flatMap(x => pad(x.RIGHT, 20))); put('uY', 0, k.flatMap(x => pad(x.UP, 20))); gl.uniform4fv(u['uK[0]'], k.flatMap(x => [pairs(x), x.N.length, x.H, +x.open])); gl.uniform1fv(u['uCell[0]'], k.map(cellOf));
+  k.forEach((x, i) => { gl.activeTexture(i ? gl.TEXTURE7 : gl.TEXTURE0); const look = x.hyper ? SPELL : STYLES[style], own = [x.n, look.font, look.fat].join(); if (written[own]) return gl.bindTexture(gl.TEXTURE_2D, written[own]); const { w, h, data } = numbers(x, look); gl.bindTexture(gl.TEXTURE_2D, written[own] = gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, data); for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v); }); }
 function place(w, h) { gl.viewport(0, 0, w, h); gl.uniform2f(at.uSize, w, h); gl.uniform2f(at.uMid, ...mid); gl.uniform2f(at.uHalf, ...half); gl.uniform1f(at.uPx, innerWidth / w); gl.uniform1f(at.uDist, dist); gl.uniform1f(at.uDeep, deep); gl.uniform1f(at.uA, base); }
 function shine() { gl.uniform1i(at.uOak, 1); gl.uniform1f(at.uCold, Math.max(...dice.map(d => d.cold)) * epic.red); gl.uniform3f(at.uLamp, -0.75 * half[0] - 80, 0.55 * half[1] + 60, deep + 1.15 * Math.max(...half) + 330); tellMain(); }   // the lamp and the lights of a scene
 function saw() {   // the wood does not move: its boards are drawn once for each size of the screen
@@ -147,7 +149,7 @@ function saw() {   // the wood does not move: its boards are drawn once for each
   gl.useProgram(oak.p); at = oak.where; place(w, h); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.generateMipmap(gl.TEXTURE_2D);
 }
 const roomy = () => dice.length > 1 ? 0.8 : 1, sized = d => base * d.kind.size * roomy();   // 2 dice are smaller, so that they have room to roll
-const make = n => ({ ...newDie(n, 75), hot: 0, cold: 0, pick: 0, n: 0, drop: 0, hy: KINDS[n].hyper ? { a: 0.5, b: 0.3, t: Math.random() * 60, flash: 0, sure: 1, show: n, next: 0, awake: AWAKE } : null });   // n: the number that it shows, 0 while it moves. hot, cold: how much a 20 or a 1 shines. pick: how much its other numbers step back. drop: for how long it still falls into the box
+const make = n => ({ ...newDie(n, 75), hot: 0, cold: 0, pick: 0, n: 0, drop: 0, hy: KINDS[n].hyper ? { a: 0.5, b: 0.3, t: Math.random() * 60, flash: 0, sure: 1, show: n, next: 0, awake: AWAKE, out: 9 } : null });   // n: the number that it shows, 0 while it moves. hot, cold: how much a 20 or a 1 shines. pick: how much its other numbers step back. drop: for how long it still falls into the box
 // A d100 (see hyper.glsl). a, b: how far its cube has turned through the 4th dimension, and in ours. t: the time of the world in it. flash: the light when its number comes. sure: how clear that is. show: the number that one sees. While it moves it is all numbers at once. awake: for how long it goes on turning once it lies still
 const AWAKE = 22; let dusk = 0;   // dusk: how dark the room gets while it rolls
 const fate = n => { const a = new Uint32Array(1), most = 2 ** 32 - 2 ** 32 % n; do crypto.getRandomValues(a); while (a[0] >= most); return a[0] % n + 1; };   // 1 to n, each as likely as the others
@@ -155,15 +157,27 @@ function tesseract(d) {   // its 16 corners, turned in 4 dimensions, and seen fr
   const { a, b } = d.hy, m = turned(d.q), [ca, sa, cb, sb, cc, sc] = [a, b, a * 0.618].flatMap(x => [Math.cos(x), Math.sin(x)]), out = [];
   for (let i = 0; i < 16; i++) { let [x, y, z, w] = [1, 2, 4, 8].map(k => i & k ? 1 : -1); [x, w] = [x * ca - w * sa, x * sa + w * ca]; [y, z] = [y * cb - z * sb, y * sb + z * cb]; [z, w] = [z * cc - w * sc, z * sc + w * cc]; const k = 0.86 / (3.2 - w); out.push(...times(m, [x * k, y * k, z * k]), (w + 2) / 4); } return out; }
 function figuresOf(d) {   // where the figures of its number stand, and how large they are
-  const look = STYLES[style], { widths } = FONTS[look.font], marks = [...String(d.hy.show)].map(Number), k = 0.62 / 1000 * (look.wide ?? 1); let x = 0; const at = marks.map(m => { const c = x + (widths[m][0] + widths[m][1]) / 2; x += widths[m][2]; return c; }), left = widths[marks[0]][0], last = widths[marks.at(-1)], right = x - last[2] + last[1], size = Math.min(0.82, 1.00 / ((right - left) * k)), out = [];
+  const { widths } = FONTS[SPELL.font], marks = [...String(d.hy.show)].map(Number), k = 0.62 / 1000; let x = 0; const at = marks.map(m => { const c = x + (widths[m][0] + widths[m][1]) / 2; x += widths[m][2]; return c; }), left = widths[marks[0]][0], last = widths[marks.at(-1)], right = x - last[2] + last[1], size = Math.min(1.14, 1.34 / ((right - left) * k)), out = [];
   for (let i = 0; i < 3; i++) out.push(...(i < marks.length ? [marks[i], (at[i] - (left + right) / 2) * k * size, 0, size] : [-1, 0, 0, 1])); return out; }
+// its number leaves the die, grows before one's eyes, and goes back into the face on top. h.out: how long ago it was drawn
+const LEAVES = [0.12, 0.85], STAYS = 1.75, BACK = 2.45;
+function whereFigure(d) {   // its middle, right and up, how far it is out, and how thick
+  const h = d.hy, t = h.out, m = turned(d.q), r = d.r, smooth = (a, b) => { const x = clamp((t - a) / (b - a)); return x * x * (3 - 2 * x); };
+  if (mode === 'hand' || mode === 'fly' || mode === 'flat') return [...add(d.p, [0, 0, r * 0.3]), r * 0.84, 0, 0, 0, r * 0.84, 0, 0, 0];   // while it rolls, the numbers flicker in the middle of it
+  let best = 0, high = -2; d.kind.N.forEach((n, i) => { const z = times(m, n)[2]; if (z > high) { high = z; best = i; } }); const n = times(m, d.kind.N[best]);
+  let u = times(m, d.kind.UP[best]), x = cross(u, n); if (Math.abs(u[1]) < Math.abs(x[1])) [u, x] = [x, u.map(v => -v)]; if (u[1] < 0) { u = u.map(v => -v); x = x.map(v => -v); }   // it lies as the face lies, but never upside down
+  const go = smooth(...LEAVES), back = smooth(STAYS, BACK), over = go * (1 - back), jump = Math.sin(clamp((t - LEAVES[0]) / (LEAVES[1] - LEAVES[0])) * Math.PI) * 0.16, big = Math.min(2.05, 1.72 * half[0] / r / 1.34), size = r * (1 + (big - 1) * over + jump * (1 - back)) * (0.6 + 0.4 * clamp(t / LEAVES[0]));
+  const at = add(add(d.p, n, r * (d.kind.H + 0.004)), [(Math.sign(d.p[0]) * Math.min(Math.abs(d.p[0]) * 0.58, Math.max(half[0] * 0.80 - r * big * 0.67, 0)) - d.p[0]) * over, (r * 0.12 - d.p[1] * 0.30) * over, r * (1.9 + 0.05 * Math.sin(t * 5)) * over]), turn = -2 * Math.PI * (1 - go) * +(t < STAYS) + 0.30 * Math.sin(t * 3.1 + 0.6) * over, tilt = Math.sin(back * Math.PI) * 0.9 - 0.34 * over;   // it turns round itself on its way out, and dives on its way back
+  const X0 = unit(add(x.map(v => v * (1 - over)), [over, 0, 0])), Y0 = unit(add(u.map(v => v * (1 - over)), [0, over, 0])), Z0 = cross(X0, Y0), X = add(X0.map(v => v * Math.cos(turn)), Z0, -Math.sin(turn)), Y = add(Y0.map(v => v * Math.cos(tilt)), cross(X, Y0), Math.sin(tilt));
+  return [...at, ...X.map(v => v * size), ...Y.map(v => v * size), over, 0.17 * over]; }
 function warp(dt) {   // the other world goes on
   let dark = 0; for (const d of dice) { const h = d.hy; if (!h) continue; const moves = mode === 'hand' || mode === 'fly' || mode === 'flat', idle = Math.min(h.awake / 4, 1), still = calm.matches;
     h.awake = moves ? AWAKE : Math.max(h.awake - dt, 0); const fast = moves ? 1.3 + Math.min(Math.hypot(...d.w), 30) * 0.20 : idle * 0.42 + h.flash * 2.6; if (still) { h.awake = h.flash = 0; } else { h.a += fast * dt; h.b += fast * 0.71 * dt; h.t += dt * (moves ? 1.8 : idle * 0.75 + h.flash * 1.5); }
+    const was = h.out; h.out = moves ? 0 : still ? 9 : Math.min(h.out + dt, 9); if (!moves && was < STAYS && h.out >= STAYS) sfx('whoosh', 0.5, 0.5); if (!moves && was < BACK && h.out >= BACK) { h.flash = Math.max(h.flash, 0.55); sfx('seat'); }
     h.flash = h.flash < 0.01 ? 0 : h.flash * Math.exp(-dt * 1.9); const to = moves ? 0.30 : 1; h.sure += (to - h.sure) * (1 - Math.exp(-dt * (moves ? 9 : 7))); if (Math.abs(to - h.sure) < 0.01) h.sure = to;
-    if (moves) { if ((h.next -= dt) < 0) { h.next = 0.05 + 0.08 * Math.random(); h.show = fate(100); } if (mode !== 'hand' || !still) dark = Math.max(dark, mode === 'hand' ? 0.34 : 0.62); } else h.show = d.n || h.show; }
+    if (!moves && h.out < STAYS) dark = Math.max(dark, 0.50); if (moves) { if ((h.next -= dt) < 0) { h.next = 0.05 + 0.08 * Math.random(); h.show = fate(100); } if (mode !== 'hand' || !still) dark = Math.max(dark, mode === 'hand' ? 0.34 : 0.62); } else h.show = d.n || h.show; }
   const k = 1 - Math.exp(-dt * (dark > dusk ? 5 : 1.7)); dusk += (dark - dusk) * k; if (Math.abs(dark - dusk) < 0.006) dusk = dark; }
-const strange = () => dusk > 0 || dice.some(d => d.hy && (d.hy.awake > 0 || d.hy.flash > 0 || d.hy.sure < 1));
+const strange = () => dusk > 0 || dice.some(d => d.hy && (d.hy.awake > 0 || d.hy.flash > 0 || d.hy.sure < 1 || d.hy.out < BACK));
 let base = 75, dice = [make(20)], die = dice[0];   // die: the one that plays in a scene
 let half = [100, 100], mid = [100, 100], deep = 170, dist = 1100, fine = [1, 1];   // fine: how sharp the picture is while something moves, and during a scene
 function fit() {   // the opening of the box is the screen without its rim
@@ -183,7 +197,7 @@ function draw(sharp) {
   gl.useProgram(main.p); at = main.where; place(w, h); shine();
   const seen = dice.filter(d => !(epic.on && epic.gone && d === die) && !(epic.on && d !== die && epic.away >= 1)), two = [0, 1].map(i => seen[i] ?? seen[0] ?? dice[0]); deal(two); gl.activeTexture(gl.TEXTURE1);
   gl.uniform1i(at.uDice, seen.length); gl.uniform3fv(at['uC[0]'], two.flatMap(d => d.p)); gl.uniform3fv(at['uWin[0]'], two.flatMap(d => d.kind.TOP[d.kind.hyper ? 0 : (d.n || 1) - 1])); gl.uniform1fv(at['uB[0]'], two.map(d => d.r)); gl.uniformMatrix3fv(at['uR[0]'], false, two.flatMap(d => turned(d.q))); gl.uniform4fv(at['uState[0]'], two.flatMap(d => [d.hot, d.cold, d.pick, d.cold * epic.red]));
-  if (at['uHy[0]']) { gl.uniform4fv(at['uHy[0]'], two.flatMap(d => d.hy ? [1, d.hy.t, d.hy.flash, d.hy.sure] : [0, 0, 0, 0])); gl.uniform4fv(at['uHv[0]'], two.flatMap(d => d.hy ? tesseract(d) : Array(64).fill(0))); gl.uniform4fv(at['uGly[0]'], two.flatMap(d => d.hy ? figuresOf(d) : Array(12).fill(-1))); }
+  if (at['uHy[0]']) { gl.uniform4fv(at['uHy[0]'], two.flatMap(d => d.hy ? [1, d.hy.t, d.hy.flash, d.hy.sure] : [0, 0, 0, 0])); gl.uniform4fv(at['uHv[0]'], two.flatMap(d => d.hy ? tesseract(d) : Array(64).fill(0))); const f = two.map(d => d.hy ? whereFigure(d) : Array(11).fill(0)); gl.uniform3fv(at['uFig3[0]'], f.flatMap(x => x.slice(0, 9))); gl.uniform2fv(at['uFigHow[0]'], f.flatMap(x => x.slice(9))); gl.uniform4fv(at['uGly[0]'], two.flatMap(d => d.hy ? figuresOf(d) : Array(12).fill(-1))); }
   gl.drawArrays(gl.TRIANGLES, 0, 3); if (cover.on) { if (!epic.on) epic.quads = []; leaves(); } if (epic.on || cover.on) lights(w, h);
 }
 
@@ -193,7 +207,7 @@ let mode = 'rest', lately = [], /* the last 4 throws, the newest first: the numb
 const hand = { id: null, x: 0, y: 0, from: null, trail: [] }, HINT = () => 'Lancia ' + (dice.length > 1 ? 'i dadi' : 'il dado') + ' con il ' + (matchMedia('(pointer: coarse)').matches ? 'dito' : 'mouse'), total = list => list.reduce((s, n) => s + n, 0), sums = list => list.join(' + ');
 const tellPast = () => { const box = $('past'); box.setAttribute('aria-label', lately.length ? 'Ultimi tiri: ' + lately.map(l => l.length > 1 ? `${total(l)}, cioè ${sums(l)}` : l[0]).join('; ') : ''); box.replaceChildren(...lately.map((l, i) => { const s = document.createElement('span'); s.textContent = total(l); if (l.length > 1) { const m = document.createElement('small'); m.textContent = sums(l); s.append(m); } s.style.opacity = 1 - i * 0.2; return s; })); };
 const facing = (n, turnBy, kind = D20) => {   // the number n on top, read from below, turned a little
-  if (kind.hyper) n = 1; const z = kind.TOP[n - 1], y = kind.open ? unit(add(kind.N[n % 4], z, -dot(kind.N[n % 4], z)).map(v => -v)) : kind.UP[n - 1], x = cross(y, z), m = [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]], t = m[0] + m[4] + m[8];
+  if (kind.hyper) n = 1; const z = kind.TOP[n - 1], y = kind.n === 4 ? unit(add(kind.N[n % 4], z, -dot(kind.N[n % 4], z)).map(v => -v)) : kind.UP[(kind.first ?? 0) + n - 1], x = cross(y, z), m = [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]], t = m[0] + m[4] + m[8];
   let q; if (t > 0) { const s = Math.sqrt(t + 1) * 2; q = [(m[5] - m[7]) / s, (m[6] - m[2]) / s, (m[1] - m[3]) / s, s / 4]; }
   else if (m[0] > m[4] && m[0] > m[8]) { const s = Math.sqrt(1 + m[0] - m[4] - m[8]) * 2; q = [s / 4, (m[3] + m[1]) / s, (m[6] + m[2]) / s, (m[5] - m[7]) / s]; }
   else if (m[4] > m[8]) { const s = Math.sqrt(1 + m[4] - m[0] - m[8]) * 2; q = [(m[3] + m[1]) / s, s / 4, (m[7] + m[5]) / s, (m[6] - m[2]) / s]; }
@@ -266,8 +280,8 @@ function hintFor(text, ms) { clearTimeout(hint); say(text); hint = setTimeout(()
 function remind() { sfx('tap'); hintFor(HINT(), 1800); }
 
 // THE CHOICE OF THE DICE: 1 or 2, of any kind. Only a d100 is always thrown alone
-const SIDES = [4, 6, 8, 10, 12, 20, 100], valid = l => Array.isArray(l) && (l.length === 1 || l.length === 2 && !l.includes(100)) && l.every(n => SIDES.includes(n)), called = l => l.length > 1 && l[0] === l[1] ? '2d' + l[0] : l.map(n => 'd' + n).join(' + ');
-const ART = { 100: 'M8.5 8.5h7v7h-7zM12 1.500 22.500 12 12 22.500 1.500 12zM8.500 8.500 6.750 6.750M15.500 8.500l1.750-1.750M15.500 15.500l1.750 1.750M8.500 15.500l-1.750 1.750M12 1.500 8.500 8.500M12 1.500l3.500 7M12 22.500l-3.500-7M12 22.500l3.500-7M1.500 12l7-3.500M1.500 12l7 3.500M22.500 12l-7-3.500M22.500 12l-7 3.500', 4: 'M12 3 22 20H2zM12 3v0', 6: 'M4 7.5 12 3l8 4.5v9L12 21l-8-4.5zM4 7.5l8 4.5 8-4.5M12 12v9', 8: 'M12 2l9 10-9 10L3 12zM3 12l9 3 9-3M12 2v13', 10: 'M12 2l9.5 9v3L12 22l-9.5-8v-3zM12 2 7 12.5l5 3.5 5-3.5zM2.5 11 7 12.5M21.500 11 17 12.500M12 16v6', 12: 'M12 2l6.200 2 3.800 5.200v5.600L18.200 20 12 22l-6.200-2L2 14.800V9.200L5.800 4zM12 7l5 3.600-1.900 5.900H8.900L7 10.600zM12 7V2M17 10.600l5-1.400M15.100 16.500l3.100 3.500M8.900 16.500 5.800 20M7 10.600 2 9.200', 20: 'M12 2l8.700 5v10L12 22l-8.700-5V7zM12 7l5 8.500H7zM12 7V2M12 7 3.300 7M12 7l8.700 0M17 15.500 20.700 7M17 15.500l3.700 1.500M17 15.500 12 22M7 15.500 12 22M7 15.500 3.300 17M7 15.500 3.300 7' };
+const SIDES = [3, 4, 6, 8, 10, 12, 20, 100], valid = l => Array.isArray(l) && (l.length === 1 || l.length === 2 && !l.includes(100)) && l.every(n => SIDES.includes(n)), called = l => l.length > 1 && l[0] === l[1] ? '2d' + l[0] : l.map(n => 'd' + n).join(' + ');
+const ART = { 3: 'M12 1.500 18.500 7v10L12 22.500 5.500 17V7zM12 1.500 14.500 6.500v11L12 22.500 9.500 17.500v-11zM5.500 7l4-.5M18.500 7l-4-.5M5.500 17l4 .5M18.500 17l-4 .5', 100: 'M8.5 8.5h7v7h-7zM12 1.500 22.500 12 12 22.500 1.500 12zM8.500 8.500 6.750 6.750M15.500 8.500l1.750-1.750M15.500 15.500l1.750 1.750M8.500 15.500l-1.750 1.750M12 1.500 8.500 8.500M12 1.500l3.500 7M12 22.500l-3.500-7M12 22.500l3.500-7M1.500 12l7-3.500M1.500 12l7 3.500M22.500 12l-7-3.500M22.500 12l-7 3.500', 4: 'M12 3 22 20H2zM12 3v0', 6: 'M4 7.5 12 3l8 4.5v9L12 21l-8-4.5zM4 7.5l8 4.5 8-4.5M12 12v9', 8: 'M12 2l9 10-9 10L3 12zM3 12l9 3 9-3M12 2v13', 10: 'M12 2l9.5 9v3L12 22l-9.5-8v-3zM12 2 7 12.5l5 3.5 5-3.5zM2.5 11 7 12.5M21.500 11 17 12.500M12 16v6', 12: 'M12 2l6.200 2 3.800 5.200v5.600L18.200 20 12 22l-6.200-2L2 14.800V9.200L5.800 4zM12 7l5 3.600-1.900 5.900H8.900L7 10.600zM12 7V2M17 10.600l5-1.400M15.100 16.500l3.100 3.500M8.900 16.500 5.800 20M7 10.600 2 9.200', 20: 'M12 2l8.700 5v10L12 22l-8.700-5V7zM12 7l5 8.500H7zM12 7V2M12 7 3.300 7M12 7l8.700 0M17 15.500 20.700 7M17 15.500l3.700 1.500M17 15.500 12 22M7 15.500 12 22M7 15.500 3.300 17M7 15.500 3.300 7' };
 const drawn = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'die'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ART[n]); s.append(p); return s; };
 const bag = $('bag'), tray = $('tray'), rows = [...tray.querySelectorAll('.row')], opens = () => tray.classList.contains('open');
 function tellBag(list) { const box = document.createElement('span'); box.append(...list.map(drawn)); bag.replaceChildren(box, called(list)); bag.classList.toggle('two', list.length > 1); bag.setAttribute('aria-label', 'Scegli i dadi. Ora: ' + called(list)); for (const b of tray.querySelectorAll('[data-many]')) b.setAttribute('aria-checked', +b.dataset.many === list.length); rows[1].hidden = list.length < 2; rows.forEach((row, i) => [...row.children].forEach(b => b.setAttribute('aria-checked', +b.dataset.sides === list[i]))); }

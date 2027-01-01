@@ -25,7 +25,7 @@ function figures(w, h) {
 }
 function tellMain() {   // the same light in the box as in the scene
   const e = epic, o = e.on ? e.out : 0, tall = 1.1 * e.unit, m = e.mark;
-  gl.uniform3f(at.uFig, e.on && e.parts.length ? tall : 0, 0, e.line * o); gl.uniform3f(at.uEyes, ...e.eyes); gl.uniform3f(at.uFlesh, ...e.flesh); gl.uniform3f(at.uBone, ...e.bone); const H0 = e.on && e.hole; gl.uniform4f(at.uHole, ...(H0 ? [H0.x, H0.y, H0.w, H0.h] : [0, 0, 1, 1])); gl.uniform4f(at.uHoleHow, ...(H0 ? [H0.kind, H0.open * o, H0.t, H0.deep] : [0, 0, 0, 0])); gl.uniform3f(at.uHoleC, ...(H0 ? H0.c.map(v => v * o) : [0, 0, 0])); gl.uniform3f(at.uHotC, ...e.hot); gl.uniform1f(at.uDim, e.dim * o);
+  gl.uniform3f(at.uFig, e.on && e.parts.length ? tall : 0, 0, e.line * o); gl.uniform3f(at.uEyes, ...e.eyes); gl.uniform3f(at.uFlesh, ...e.flesh); gl.uniform3f(at.uBone, ...e.bone); const H0 = e.on && e.hole; gl.uniform4f(at.uHole, ...(H0 ? [H0.x, H0.y, H0.w, H0.h] : [0, 0, 1, 1])); gl.uniform4f(at.uHoleHow, ...(H0 ? [H0.kind, H0.open * o, H0.t, H0.deep] : [0, 0, 0, 0])); gl.uniform3f(at.uHoleC, ...(H0 ? H0.c.map(v => v * o) : [0, 0, 0])); gl.uniform3f(at.uHotC, ...e.hot); gl.uniform1f(at.uDim, Math.max(e.dim * o, dusk));
   gl.uniform4f(at.uMarkAt, ...(e.on && m ? [m.x, m.y, m.r, m.t] : [0, 0, 0, 0])); gl.uniform4f(at.uMarkHow, ...(m ? [m.a, m.b, m.burn * o * m.fade, m.cool] : [0, 0, 0, 0])); gl.uniform3f(at.uMarkC, ...(m ? m.c.map(v => v * o * m.fade) : [0, 0, 0]));
   const p = [], c = []; for (let i = 0; i < 3; i++) { const l = e.on && e.lit[i]; p.push(...(l ? [l[0], l[1], l[2], l[3]] : [0, 0, 0, 0])); c.push(...(l ? l[4].map(v => v * l[5] * o) : [0, 0, 0])); } gl.uniform4fv(at['uLit[0]'], p); gl.uniform3fv(at['uLitC[0]'], c);
 }

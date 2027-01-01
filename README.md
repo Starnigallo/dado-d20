@@ -1,6 +1,6 @@
 # Dado giochi di ruolo
 
-Una scatola di rovere a tutto schermo con dentro uno o due dadi ombra: li prendi con il dito e li lanci. Con il pulsante in basso a sinistra scegli tra d4, d6, d8, d10, d12 e d20, anche due diversi: la targhetta dice la somma e il numero di ognuno. Nello stesso pannello si sceglie lo stile dei dadi, tra 11: ombra, cyberpunk, vampiri, fantasy, abissi, steampunk, elfi, necromanti, ghiaccio, inferno e cosmo. Quando su un d20 esce un 20 parte una scena epica, quando esce un 1 una disastrosa: ogni volta diversa, e tutte con i loro suoni.
+Una scatola di rovere a tutto schermo con dentro uno o due dadi ombra: li prendi con il dito e li lanci. Con il pulsante in basso a sinistra scegli tra d4, d6, d8, d10, d12, d20 e d100, uno o due, anche diversi: la targhetta dice la somma e il numero di ognuno. Il d100 si lancia sempre da solo ed è iperdimensionale: le sue facce sono finestre su un altro mondo, diverso per ogni stile, e il suo numero, da 1 a 100, viene sorteggiato quando si ferma. Nello stesso pannello si sceglie lo stile dei dadi, tra 11: ombra, cyberpunk, vampiri, fantasy, abissi, steampunk, elfi, necromanti, ghiaccio, inferno e cosmo. Quando su un d20 esce un 20 parte una scena epica, quando esce un 1 una disastrosa: ogni volta diversa, e tutte con i loro suoni.
 
 **App:** https://starnigallo.github.io/dado-d20/
 
@@ -20,6 +20,7 @@ Su iPhone: aprila in Safari, poi Condividi → Aggiungi alla schermata Home. Dop
 | Scintille, fuoco, fumo e ciò che passa davanti al dado | `src/page/sparks.glsl` |
 | Le forme dei dadi, il lancio, gli urti e il rotolamento | `src/page/physics.js` |
 | Gli stili dei dadi: colori, disegni e luci in `skins.glsl`, nomi e caratteri in `STYLES` di `page.html` | `src/page/skins.glsl` |
+| Il d100 iperdimensionale: il guscio (ombra di un ipercubo), l'ipercubo che ruota in 4 dimensioni e il mondo dietro le finestre, uno per stile | `src/page/hyper.glsl` |
 | Le cifre di ogni stile (caratteri con licenza SIL Open Font), scritte da `src/fonts/pack.py` | `src/page/numbers.json` |
 | Le sette scene del 20, e come si svolge una scena | `src/page/epic.js` |
 | Le sei scene dell'1 | `src/page/fumble.js` |

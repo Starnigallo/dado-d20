@@ -12,6 +12,7 @@ uniform vec4 uK[2], uState[2];   // uK: how many pairs of faces, how many faces,
 uniform float uCell[2];   // how much of a face its picture holds
 uniform vec3 uN[20], uX[40], uY[40];   // the faces of each. Number n and the last but n are opposite. Right and up on each face, as its number is read
 uniform sampler2D uNum, uNum2;
+vec3 leak(int i);   // the light that a d100 lets out
 // what happens in a scene: figures that rise out of the bottom of the box, marks on the wood, and a hole in it
 uniform sampler2D uFigA, uFigB, uMark;
 uniform vec3 uFig, uHotC, uMarkC, uHoleC;   // uFig: the height of a figure in px, how deep it still stands in the wood, and the light along the line where it comes out
@@ -86,6 +87,7 @@ vec3 wood(vec3 p, vec3 n, vec3 v, float lit, float open) {
   if (flesh > 0.) { vec3 h = normalize(l + v); c += flesh * open * (MOON * lit * .55 * pow(max(dot(n, h), 0.), 34.) + around(p, r, .30) * .22); for (int i = 0; i < 3; i++) if (uLit[i].w > 0.) { vec3 d = normalize(uLit[i].xyz - p); c += flesh * open * uLitC[i] * .30 * pow(max(dot(n, normalize(d + v)), 0.), 26.); } }   // flesh is wet
   c += base * fires(p, n, .07) * open;
   for (int i = 0; i < 2; i++) { if (i >= uDice) break; vec4 s = uState[i]; if (s.x + s.w > 0.) { vec3 far = uC[i] - p; float q = dot(far, far) / (uB[i] * uB[i]); c += base * (uHotC * s.x * .95 * exp(-q / 4.2) + vec3(1., .045, .03) * s.w * .52 * exp(-q / 3.4)) * open; } }   // the light of a 20 and of a 1
+  for (int i = 0; i < 2; i++) { if (i >= uDice) break; vec3 k = leak(i); if (k.r + k.g > 0.) { vec3 far = uC[i] - p; c += base * k * exp(-dot(far, far) / (uB[i] * uB[i]) / 3.) * open; } }
   return c;
 }
 // ---- a hole in the bottom ----
@@ -152,6 +154,12 @@ vec3 inside(vec3 p, vec3 n, vec3 v) {   // the bottom and the walls
 
 // ---- the die ----
 @SKINS@
+@HYPER@
+#if HYPER > 0
+vec3 leak(int i) { return uHy[i].x * mix(BEAM, BEAM2, .35) * (.10 + .30 * uDim + .75 * uHy[i].z); }
+#else
+vec3 leak(int i) { return vec3(0.); }
+#endif
 vec3 resin(int i, vec3 p, vec3 b, int f, vec3 v) {
   vec3 m = vec3(0.), F = face(i, f), X = uX[i * 20 + f], Y = uY[i * 20 + f]; float H = uK[i].z; int count = int(uK[i].x); bool open = uK[i].w > .5; mat3 R = uR[i];
   for (int k = 0; k < 10; k++) { if (k >= count) break; float s = dot(uN[i * 10 + k], b); m += uN[i * 10 + k] * (smoothstep(.044, 0., H - s) - (open ? 0. : smoothstep(.044, 0., H + s))); }   // round edges and corners
@@ -161,6 +169,9 @@ vec3 resin(int i, vec3 p, vec3 b, int f, vec3 v) {
   #define NUM(q) (((i == 0 ? textureLod(uNum, SEEN(q), 0.).r : textureLod(uNum2, SEEN(q), 0.).r) - .5) * .25 / cs)
   float sd = max(abs(uv.x), abs(uv.y)) * cs > .494 ? -.1 : NUM(at), aa = uPx / uB[i] * .75;
   vec2 g = vec2(NUM(at + e.xy) - NUM(at - e.xy), NUM(at + e.yx) - NUM(at - e.yx)); g /= max(length(g), 1e-5);
+#if HYPER > 0
+  if (uHy[i].x > .5) sd = -.1;   // a d100 has no numbers on its faces
+#endif
   float ink = smoothstep(-aa, aa, sd) * smoothstep(.02, .12, abs(dot(R * F, v))), seam = smoothstep(.0125 + aa * .5, .002, abs(sd + .0035));   // the joint round a number
   vec3 cut = normalize(m + (X * g.x + Y * g.y) * seam * .22), n = R * cut, l;
   float e0 = lamp(p, l), lit = e0 * sill(p, l, .17) * (uDice > 1 ? past(p, l, .17, i) : 1.), nl = max(dot(n, l), 0.), nv = clamp(dot(n, v), 0., 1.);
@@ -180,6 +191,9 @@ vec3 resin(int i, vec3 p, vec3 b, int f, vec3 v) {
   float up2 = smoothstep(-.1, .45, r.z); q += (see * mix(.24, 1.1, up2 * bent) + around(p, r, .5) * mix(.26, .45, up2)) * fr * mix(.5, 1., occ) * k.gloss * (1. - .45 * ink) * (1. - metal) + MOON * lit * glint * .016 * k.gloss * (1. - ink);
   vec3 glow = mix(k.light, vec3(1., .05, .03) * max(k.light.r, max(k.light.g, k.light.b)), uState[i].y); q *= mix(1., back, ink);
   q += k.glow * (1. - ink) * (1. - .35 * uDim) + glow * ink * back * mix(.75, 1., smoothstep(.0, .02, sd)) + glow * k.halo * back * (1. - ink) * exp(min(sd, 0.) / .030) * smoothstep(-.115, -.06, sd) + uHotC * uState[i].x * .85 * ink;
+#if HYPER > 0
+  if (uHy[i].x > .5) return hyper(i, p, R * m, v, q, o.ed, fr);
+#endif
   return q;
 #else
   // smoke in the resin, seen through its face: thin veils where 2 currents meet
@@ -196,6 +210,9 @@ vec3 resin(int i, vec3 p, vec3 b, int f, vec3 v) {
   c = mix(c * (1. - .75 * seam), white * (1. - .35 * seam), ink);
   float up = smoothstep(-.1, .45, r.z);   // the boards under it show less than the lamp over it
   c += (gleam * mix(.20, mix(.34, 1.1, up), bent) + shine * mix(.26, .45, up)) * fr * mix(.5, 1., occ) * (1. - .45 * ink);
+#if HYPER > 0
+  if (uHy[i].x > .5) return hyper(i, p, R * m, v, c * 1.5, brim(i, b, F), fr);
+#endif
   return c;
 #endif
 }

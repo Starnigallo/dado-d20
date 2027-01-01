@@ -157,12 +157,12 @@ function tesseract(d) {   // its 16 corners, turned in 4 dimensions, and seen fr
   const { a, b } = d.hy, m = turned(d.q), [ca, sa, cb, sb, cc, sc] = [a, b, a * 0.618].flatMap(x => [Math.cos(x), Math.sin(x)]), out = [];
   for (let i = 0; i < 16; i++) { let [x, y, z, w] = [1, 2, 4, 8].map(k => i & k ? 1 : -1); [x, w] = [x * ca - w * sa, x * sa + w * ca]; [y, z] = [y * cb - z * sb, y * sb + z * cb]; [z, w] = [z * cc - w * sc, z * sc + w * cc]; const k = 0.86 / (3.2 - w); out.push(...times(m, [x * k, y * k, z * k]), (w + 2) / 4); } return out; }
 function figuresOf(d) {   // where the figures of its number stand, and how large they are: as large as the face has room for
-  const { widths } = FONTS[SPELL.font], marks = [...String(d.hy.show)].map(Number), k = 0.62 / 1000; let x = 0; const at = marks.map(m => { const c = x + (widths[m][0] + widths[m][1]) / 2; x += widths[m][2]; return c; }), left = widths[marks[0]][0], last = widths[marks.at(-1)], right = x - last[2] + last[1], size = Math.min(1.10 / ((right - left) * k / 1.13 + 0.62 / 0.80), 0.84), out = [];
+  const { widths } = FONTS[SPELL.font], marks = [...String(d.hy.show)].map(Number), k = 0.62 / 1000; let x = 0; const at = marks.map(m => { const c = x + (widths[m][0] + widths[m][1]) / 2; x += widths[m][2]; return c; }), left = widths[marks[0]][0], last = widths[marks.at(-1)], right = x - last[2] + last[1], [a, b] = onTop(d).tall ? [0.80, 1.13] : [1.13, 0.80], size = Math.min(1.10 / ((right - left) * k / a + 0.62 / b), 0.84), out = [];
   for (let i = 0; i < 3; i++) out.push(...(i < marks.length ? [marks[i], (at[i] - (left + right) / 2) * k * size, 0, size] : [-1, 0, 0, 1])); return out; }
-// its number comes up from the depth of the die to the face on top, straight towards the one who looks, and stays there. h.out: for how long it has been on its way. Before it is seen, the die has turned on the spot until that face lies straight. h.yaw: how far it has to
-const TURN_ = [0, 0.55], RISE = [0.50, 1.45], soft = (t, a, b) => { const x = clamp((t - a) / (b - a)); return x * x * (3 - 2 * x); };
-function onTop(d) {   // the face on top: where it looks, and its longer way from corner to corner, which goes from left to right
-  const m = turned(d.q); let best = 0, high = -2; d.kind.N.forEach((n, i) => { const z = times(m, n)[2]; if (z > high) { high = z; best = i; } }); const n = times(m, d.kind.N[best]), x = times(m, d.kind.UP[best]); return { n, x: x[0] < 0 ? x.map(v => -v) : x }; }
+// its number comes up from the depth of the die to the face on top, without a turn, and stays there. It lies as that face lies. h.out: for how long it has been on its way
+const RISE = [0.35, 1.35], soft = (t, a, b) => { const x = clamp((t - a) / (b - a)); return x * x * (3 - 2 * x); };
+function onTop(d) {   // the face on top: where it looks, and which of its 2 ways from corner to corner goes from left to right. So a number on it is never turned by more than 45 degrees, and nobody takes a 91 for a 16. tall: the longer way goes up
+  const m = turned(d.q); let best = 0, high = -2; d.kind.N.forEach((n, i) => { const z = times(m, n)[2]; if (z > high) { high = z; best = i; } }); const n = times(m, d.kind.N[best]), far = times(m, d.kind.UP[best]), tall = Math.abs(far[1]) > Math.abs(far[0]), x = tall ? cross(far, n) : far; return { n, x: x[0] < 0 ? x.map(v => -v) : x, tall }; }
 function whereFigure(d) {   // its middle, right and up, how deep it is, how thick, and the magic in the die
   const { magic, out: t } = d.hy, r = d.r, { n, x } = onTop(d), y = cross(n, x), go = soft(t, ...RISE), size = r * (0.06 + 0.94 * go);
   return [...add(d.p, n, r * (d.kind.H * (1.9 * go - 0.9) - 0.01)), ...x.map(v => v * size), ...y.map(v => v * size), 1 - go, 0.05, magic]; }
@@ -170,7 +170,7 @@ function warp(dt) {   // the other world goes on
   let dark = 0; for (const d of dice) { const h = d.hy; if (!h) continue; const moves = mode === 'hand' || mode === 'fly' || mode === 'flat', idle = Math.min(h.awake / 4, 1), still = calm.matches;
     h.awake = moves ? AWAKE : Math.max(h.awake - dt, 0); const fast = moves ? 1.3 + Math.min(Math.hypot(...d.w), 30) * 0.20 : idle * 0.42 + h.flash * 2.6; if (still) { h.awake = h.flash = 0; } else { h.a += fast * dt; h.b += fast * 0.71 * dt; h.t += dt * (moves ? 1.8 : idle * 0.75 + h.flash * 1.5); }
     const was = h.out; h.out = moves ? 0 : still ? 9 : Math.min(h.out + dt, 9);
-    if (mode === 'rise') { const k = soft(h.out, ...TURN_) - soft(was, ...TURN_); d.q = spin(d.q, [0, 0, h.yaw * k], 1); for (const i of [0, 1]) d.p[i] += h.in[i] * k; if (was < RISE[0] && h.out >= RISE[0]) sfx('whoosh', 0.6, 0.8); if (h.out >= RISE[1]) { mode = 'rest'; sfx('seat'); tell([h.won], h.fresh); } }
+    if (mode === 'rise') { if (was < RISE[0] && h.out >= RISE[0]) sfx('whoosh', 0.6, 0.8); if (h.out >= RISE[1]) { mode = 'rest'; sfx('seat'); tell([h.won], h.fresh); } }
     h.flash = h.flash < 0.01 ? 0 : h.flash * Math.exp(-dt * 1.9); const to = moves || mode === 'rise' && h.out < RISE[0] ? 0 : 1; h.sure += (to - h.sure) * (1 - Math.exp(-dt * (to ? 9 : 16))); if (Math.abs(to - h.sure) < 0.01) h.sure = to;
     const full = still ? 0 : mode === 'hand' ? 0.9 : moves ? 1 : mode === 'rise' ? 1 - soft(h.out, 0.05, RISE[0] + 0.40) : 0; h.magic += (full - h.magic) * (1 - Math.exp(-dt * (moves ? 5 : 18))); if (!full && h.magic < 0.01) h.magic = 0;
     if (mode === 'rise') dark = Math.max(dark, 0.50); if (moves) { if (mode !== 'hand' || !still) dark = Math.max(dark, mode === 'hand' ? 0.34 : 0.62); } }
@@ -212,7 +212,7 @@ const facing = (n, turnBy, kind = D20) => {   // the number n on top, read from 
   else { const s = Math.sqrt(1 + m[8] - m[0] - m[4]) * 2; q = [(m[6] + m[2]) / s, (m[7] + m[5]) / s, s / 4, (m[1] - m[3]) / s]; }
   for (let i = 0; i < 24; i++) q = spin(q, [0, 0, turnBy], 1 / 24); return q; };
 function reach(d) {   // a d100 lies still: its number is drawn, and sets out from the depth
-  const h = d.hy, { x } = onTop(d), turnBy = -Math.atan2(x[1], x[0]); h.fresh = thrown || !h.won; if (h.fresh) h.won = fate(100); h.show = h.won; h.out = 0; h.yaw = turnBy; h.in = [0, 1].map(i => { const m = half[i] - d.r * 0.96; return Math.min(Math.max(d.p[i], -m), m) - d.p[i]; }); mode = 'rise'; }
+  const h = d.hy; h.fresh = thrown || !h.won; if (h.fresh) h.won = fate(100); h.show = h.won; h.out = 0; mode = 'rise'; }
 function flat() {   // how far each die still has to turn, so that its lower face lies flat
   for (const d of dice) { const { n } = topOf(d), up = times(turned(d.q), d.kind.TOP[n - 1]), axis = cross(up, [0, 0, 1]), l = Math.hypot(...axis); d.turn = { n, w: l > 1e-6 ? unit(axis).map(x => x * Math.asin(Math.min(l, 1))) : [0, 0, 0] }; } left = 0.12; mode = 'flat';
 }
@@ -292,7 +292,7 @@ function reveal(behavior) { const b = strip.children[style]; strip.scrollTo({ le
 function openTray(on) { if (on === opens()) return; if (on) reveal('auto'); tray.classList.toggle('open', on); bag.setAttribute('aria-expanded', on); sfx('press'); }
 function setDice(list) {   // these dice fall into the box, each with its highest number on top
   dice = list.map(make); die = dice[0]; shown = null; thrown = false; const apart = dice.length > 1; for (const d of dice) d.r = sized(d);
-  dice.forEach((d, i) => { d.p = [apart ? (i ? 1 : -1) * (dice[0].r + dice[1].r) * 0.56 : 0, 0, d.r * d.kind.H]; d.q = facing(d.kind.n, d.hy ? 0 : -0.22 + 0.5 * i, d.kind); d.drop = calm.matches ? 0 : 0.42 + 0.07 * i; if (d.drop) d.p[2] += (d.drop - 0.14) ** 2 * d.r * 42; });
+  dice.forEach((d, i) => { d.p = [apart ? (i ? 1 : -1) * (dice[0].r + dice[1].r) * 0.56 : 0, 0, d.r * d.kind.H]; d.q = facing(d.kind.n, d.hy ? -0.16 : -0.22 + 0.5 * i, d.kind); d.drop = calm.matches ? 0 : 0.42 + 0.07 * i; if (d.drop) d.p[2] += (d.drop - 0.14) ** 2 * d.r * 42; });
   if (mode !== 'shut') { mode = 'drop'; plate.classList.remove('off'); clearTimeout(hint); say(HINT()); } wake(); }
 function dress(n) {   // the dice take another look, where they are
   if (n === style || !STYLES[n]) return; style = n; keep.set('style', STYLES[n].id); sfx('pick'); if (ready) try { put(n); } catch (e) { console.error(e); put(0); } tellLook(); wake(); }

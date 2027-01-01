@@ -383,7 +383,7 @@ Skin skin(Spot s) {
 // THE D100. It is as large as the other dice, and larger inside than outside. Its shell is the shadow that a cube of 4 dimensions throws into our 3: a body with 12 faces, each a diamond. They are windows. Behind them such a cube turns through itself, and behind that lies another world, one for each look
 #define HYPER 0
 #if HYPER > 0
-uniform vec4 uHy[2], uHv[32], uGly[6]; uniform vec3 uFig3[6]; uniform vec2 uFigHow[2];   // uHy: whether it is such a die, its time, how much it flashes, and how clear its number is. uFig3: where that number is, what is right and what is up on it, each as long as it is large. uFigHow: how deep in the other world it still is, and how thick it is. uHv: the 16 corners of the cube, and how near each is in the 4th dimension. uGly: 3 figures: which, where, how large
+uniform vec4 uHy[2], uHv[32], uGly[6]; uniform vec3 uFig3[6]; uniform vec3 uFigHow[2];   // uHy: whether it is such a die, its time, how much it flashes, and how clear its number is. uFig3: where that number is, what is right and what is up on it, each as long as it is large. uFigHow: how deep in the other world it still is, how thick it is, and how much magic there is in the die while it rolls. uHv: the 16 corners of the cube, and how near each is in the 4th dimension. uGly: 3 figures: which, where, how large
 #if STYLE == 1
 const vec3 BEAM = vec3(.05, .85, 1.), BEAM2 = vec3(1., .04, .55), FIGURE = vec3(.62, 1., 1.05);
 #elif STYLE == 2
@@ -468,6 +468,16 @@ vec3 figure(int i, vec3 o, vec3 d, vec3 c) {   // the number of a d100, behind t
   }
   return c;
 }
+vec3 magic(vec3 o, vec3 d, float t, float m) {   // what goes on in a die that rolls: 3 arms of light that whirl round its heart, sparks that are flung out, and lightning. When it lies still, all this falls together into 1 point, and out of that comes the number
+  vec3 c = vec3(0.); float wide = mix(.10, 1., smoothstep(0., .8, m)), from = -dot(o, d); vec3 mid = o + d * from; float R = length(mid) / wide;
+  for (int k = 0; k < 2; k++) {   // 2 whirls that cross
+    float s1 = k == 0 ? 1. : -1., e = .62 + .22 * sin(t * .8 + float(k) * 2.), g = t * .55 * s1 + float(k) * 1.9; vec3 N = vec3(sin(e) * cos(g), sin(e) * sin(g), cos(e)), X = normalize(cross(N, vec3(.3, .9, .1))), Y = cross(N, X); float b = dot(d, N); vec3 q3 = (o - d * dot(o, N) / (abs(b) < .15 ? .15 * sign(b + 1e-5) : b)) / wide; vec2 q = vec2(dot(q3, X), dot(q3, Y)); float r = length(q) + .015, a = atan(q.y, q.x) * s1, turn = a * 3. + 7.5 * log(r) - t * 9.;
+    float arm = pow(.5 + .5 * sin(turn), 7.), thread = pow(.5 + .5 * sin(turn * 2. + 2.5 * noise(q * 7.)), 16.); c += mix(mix(FIGURE, BEAM, .6), mix(BEAM, BEAM2, .75), smoothstep(.06, .55, r)) * (arm * (.25 + .95 * noise(vec2(a * 5., log(r) * 6. - t * 4.))) + thread * .55) * smoothstep(.84, .42, r) * smoothstep(.01, .10, r) * .95; }
+  vec2 u = mid.xy / wide; float w = atan(u.y, u.x), l = length(u) + .02;
+  for (int k = 0; k < 2; k++) { float n = k == 0 ? 13. : 19.; vec2 g = vec2(w / 6.2832 * n + (k == 0 ? t * .9 : -t * .6), log(l) * 3.2 - t * (k == 0 ? 2.6 : 3.7)), f = fract(g) - .5; float h = hash(vec2(mod(floor(g.x), n), floor(g.y)) + float(k) * 31.); f -= .5 * vec2(fract(h * 71.3) - .5, fract(h * 37.9) - .5); f *= vec2(l * 6.2832 / n, l / 3.2); c += mix(FIGURE, BEAM, .4) * step(.50, h) * exp(-dot(f * f, vec2(1100., 15000.))) * 2.6 * smoothstep(.95, .6, l) * smoothstep(.10, .38, l); }   // sparks
+  for (int k = 0; k < 4; k++) { float beat = floor(t * 9. + float(k) * .37), h = hash(vec2(beat, float(k) * 7. + 1.)), on = step(.42, fract(h * 57.)); vec2 to = vec2(cos(h * 6.2832), sin(h * 6.2832)); float al = dot(u, to), off = dot(u, vec2(-to.y, to.x)) + (noise(vec2(al * 9., beat * 3.1 + float(k))) - .5) * .26 * smoothstep(0., .2, al) + (noise(vec2(al * 27., beat * 5.3)) - .5) * .07; c += on * mix(BEAM, FIGURE, .6) * (.0055 / (abs(off) + .0045)) * smoothstep(-.02, .05, al) * smoothstep(.80, .35, al) * .75; }   // lightning
+  c += mix(FIGURE, BEAM, .35) * (exp(-R * R * 90.) * 1.3 + exp(-R * 7.5) * .24) * (.80 + .20 * sin(t * 23.) + .5 * (1. - smoothstep(0., .8, m)));   // its heart
+  return c * smoothstep(0., .10, m); }
 vec3 hyper(int i, vec3 p, vec3 n, vec3 v, vec3 shell, float ed, float fr) {
   float A = uB[i], t = uHy[i].y, flash = uHy[i].z, px = uPx / A * .75, sd = -1.; vec3 o = (p - uC[i]) / A, rd = -v;
   sd = written(i, vec3(0., 0., uDeep + uDist), rd, 0.);   // behind its number the other world steps back
@@ -478,6 +488,7 @@ vec3 hyper(int i, vec3 p, vec3 n, vec3 v, vec3 shell, float ed, float fr) {
     vec3 hue = mix(BEAM2, BEAM, smoothstep(.15, .75, near)); float core = smoothstep(r + px, r - px, d); c = mix(c, hue * (.30 + .95 * sqrt(max(1. - d * d / (r * r), 0.))) * (.45 + .75 * near) * (1. + flash), core * mix(.0, 1., clear) * .92); c += hue * exp(-max(d - r, 0.) / (.022 + .03 * flash)) * (.03 + .10 * near) * (1. + 2.6 * flash) * (1. - core) * mix(.10, 1., clear);
   }
   c *= 1. - .74 * smoothstep(.90, .985, n.z) * uHy[i].w * (1. - uFigHow[i].x) * smoothstep(.05, .16, ed) * (1. - .45 * min(flash, 1.));   // the window with the number goes dark, so that one reads it
+  float m = uFigHow[i].z; if (m > 0.) c = c * (1. - .55 * m) + magic(o, w, t, m);
   c = figure(i, vec3(0., 0., uDeep + uDist), rd, c);
   vec3 r = reflect(-v, n), see = around(p, r, .07); c = c * (1. - fr * .6) + see * fr * .55 * clear + BEAM * .035 * smoothstep(.16, .09, ed);   // the glass of the window
   float open_ = smoothstep(.060 - px, .060 + px, ed); c *= mix(.30, 1., smoothstep(.060, .088, ed)); shell += BEAM * flash * .25; c = mix(shell, c, open_);
@@ -863,8 +874,8 @@ function saw() {   // the wood does not move: its boards are drawn once for each
   gl.useProgram(oak.p); at = oak.where; place(w, h); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.generateMipmap(gl.TEXTURE_2D);
 }
 const roomy = () => dice.length > 1 ? 0.8 : 1, sized = d => base * d.kind.size * roomy();   // 2 dice are smaller, so that they have room to roll
-const make = n => ({ ...newDie(n, 75), hot: 0, cold: 0, pick: 0, n: 0, drop: 0, hy: KINDS[n].hyper ? { a: 0.5, b: 0.3, t: Math.random() * 60, flash: 0, sure: 1, show: n, next: 0, awake: AWAKE, out: 9 } : null });   // n: the number that it shows, 0 while it moves. hot, cold: how much a 20 or a 1 shines. pick: how much its other numbers step back. drop: for how long it still falls into the box
-// A d100 (see hyper.glsl). a, b: how far its cube has turned through the 4th dimension, and in ours. t: the time of the world in it. flash: the light when its number comes. sure: how clear that is. show: the number that one sees. While it moves it is all numbers at once. awake: for how long it goes on turning once it lies still
+const make = n => ({ ...newDie(n, 75), hot: 0, cold: 0, pick: 0, n: 0, drop: 0, hy: KINDS[n].hyper ? { a: 0.5, b: 0.3, t: Math.random() * 60, flash: 0, sure: 1, show: n, awake: AWAKE, out: 9, magic: 0 } : null });   // n: the number that it shows, 0 while it moves. hot, cold: how much a 20 or a 1 shines. pick: how much its other numbers step back. drop: for how long it still falls into the box
+// A d100 (see hyper.glsl). a, b: how far its cube has turned through the 4th dimension, and in ours. t: the time of the world in it. flash: the light when its number comes. sure: how clear that is. show: the number that one sees. magic: what whirls in it instead, while it moves. awake: for how long it goes on turning once it lies still
 const AWAKE = 22; let dusk = 0;   // dusk: how dark the room gets while it rolls
 const fate = n => { const a = new Uint32Array(1), most = 2 ** 32 - 2 ** 32 % n; do crypto.getRandomValues(a); while (a[0] >= most); return a[0] % n + 1; };   // 1 to n, each as likely as the others
 function tesseract(d) {   // its 16 corners, turned in 4 dimensions, and seen from a place in the 4th
@@ -873,23 +884,23 @@ function tesseract(d) {   // its 16 corners, turned in 4 dimensions, and seen fr
 function figuresOf(d) {   // where the figures of its number stand, and how large they are: as large as the face has room for
   const { widths } = FONTS[SPELL.font], marks = [...String(d.hy.show)].map(Number), k = 0.62 / 1000; let x = 0; const at = marks.map(m => { const c = x + (widths[m][0] + widths[m][1]) / 2; x += widths[m][2]; return c; }), left = widths[marks[0]][0], last = widths[marks.at(-1)], right = x - last[2] + last[1], size = Math.min(1.10 / ((right - left) * k / 1.13 + 0.62 / 0.80), 0.84), out = [];
   for (let i = 0; i < 3; i++) out.push(...(i < marks.length ? [marks[i], (at[i] - (left + right) / 2) * k * size, 0, size] : [-1, 0, 0, 1])); return out; }
-// its number comes up from the depth of the die to the face on top, and stays there. h.out: for how long it has been on its way. Meanwhile the die turns on the spot until that face lies straight before the one who looks. h.yaw: how far it has to
-const RISE = [0.15, 1.35], soft = (t, a, b) => { const x = clamp((t - a) / (b - a)); return x * x * (3 - 2 * x); };
+// its number comes up from the depth of the die to the face on top, straight towards the one who looks, and stays there. h.out: for how long it has been on its way. Before it is seen, the die has turned on the spot until that face lies straight. h.yaw: how far it has to
+const TURN_ = [0, 0.55], RISE = [0.50, 1.45], soft = (t, a, b) => { const x = clamp((t - a) / (b - a)); return x * x * (3 - 2 * x); };
 function onTop(d) {   // the face on top: where it looks, and its longer way from corner to corner, which goes from left to right
   const m = turned(d.q); let best = 0, high = -2; d.kind.N.forEach((n, i) => { const z = times(m, n)[2]; if (z > high) { high = z; best = i; } }); const n = times(m, d.kind.N[best]), x = times(m, d.kind.UP[best]); return { n, x: x[0] < 0 ? x.map(v => -v) : x }; }
-function whereFigure(d) {   // its middle, right and up, how deep it is, and how thick
-  const t = d.hy.out, r = d.r; if (mode === 'hand' || mode === 'fly' || mode === 'flat') return [...d.p, r * 0.62, 0, 0, 0, r * 0.62, 0, 0.35, 0];   // while it rolls, the numbers flicker in the middle of it
-  const { n, x } = onTop(d), y = cross(n, x), go = soft(t, ...RISE), k = go ** 1.15, size = r * (0.16 + 0.84 * k + 0.10 * Math.sin(clamp((t - RISE[1] + 0.22) / 0.44) * Math.PI)), turn = -2 * Math.PI * (1 - soft(t, RISE[0], RISE[0] + 0.72 * (RISE[1] - RISE[0]))), lean = 0.45 * Math.sin(go * Math.PI), Z = add(n.map(v => v * Math.cos(turn)), x, Math.sin(turn)), X = add(x.map(v => v * Math.cos(turn)), n, -Math.sin(turn));
-  return [...add(d.p, n, r * (d.kind.H * (1.9 * k - 0.9) - 0.01)), ...X.map(v => v * size), ...add(y.map(v => v * Math.cos(lean)), Z, Math.sin(lean)).map(v => v * size), 1 - k, 0.05 + 0.22 * Math.sin(go * Math.PI)]; }
+function whereFigure(d) {   // its middle, right and up, how deep it is, how thick, and the magic in the die
+  const { magic, out: t } = d.hy, r = d.r, { n, x } = onTop(d), y = cross(n, x), go = soft(t, ...RISE), size = r * (0.06 + 0.94 * go);
+  return [...add(d.p, n, r * (d.kind.H * (1.9 * go - 0.9) - 0.01)), ...x.map(v => v * size), ...y.map(v => v * size), 1 - go, 0.05, magic]; }
 function warp(dt) {   // the other world goes on
   let dark = 0; for (const d of dice) { const h = d.hy; if (!h) continue; const moves = mode === 'hand' || mode === 'fly' || mode === 'flat', idle = Math.min(h.awake / 4, 1), still = calm.matches;
     h.awake = moves ? AWAKE : Math.max(h.awake - dt, 0); const fast = moves ? 1.3 + Math.min(Math.hypot(...d.w), 30) * 0.20 : idle * 0.42 + h.flash * 2.6; if (still) { h.awake = h.flash = 0; } else { h.a += fast * dt; h.b += fast * 0.71 * dt; h.t += dt * (moves ? 1.8 : idle * 0.75 + h.flash * 1.5); }
     const was = h.out; h.out = moves ? 0 : still ? 9 : Math.min(h.out + dt, 9);
-    if (mode === 'rise') { const k = soft(h.out, 0.1, 1.2) - soft(was, 0.1, 1.2); d.q = spin(d.q, [0, 0, h.yaw * k], 1); for (const i of [0, 1]) d.p[i] += h.in[i] * k; if (was < 0.1 && h.out >= 0.1) sfx('whoosh', 0.6, 0.9); if (h.out >= RISE[1]) { mode = 'rest'; sfx('seat'); tell([h.won], h.fresh); } }
-    h.flash = h.flash < 0.01 ? 0 : h.flash * Math.exp(-dt * 1.9); const to = moves ? 0.30 : 1; h.sure += (to - h.sure) * (1 - Math.exp(-dt * (moves ? 9 : 7))); if (Math.abs(to - h.sure) < 0.01) h.sure = to;
-    if (mode === 'rise') dark = Math.max(dark, 0.50); if (moves) { if ((h.next -= dt) < 0) { h.next = 0.05 + 0.08 * Math.random(); h.show = fate(100); } if (mode !== 'hand' || !still) dark = Math.max(dark, mode === 'hand' ? 0.34 : 0.62); } }
+    if (mode === 'rise') { const k = soft(h.out, ...TURN_) - soft(was, ...TURN_); d.q = spin(d.q, [0, 0, h.yaw * k], 1); for (const i of [0, 1]) d.p[i] += h.in[i] * k; if (was < RISE[0] && h.out >= RISE[0]) sfx('whoosh', 0.6, 0.8); if (h.out >= RISE[1]) { mode = 'rest'; sfx('seat'); tell([h.won], h.fresh); } }
+    h.flash = h.flash < 0.01 ? 0 : h.flash * Math.exp(-dt * 1.9); const to = moves || mode === 'rise' && h.out < RISE[0] ? 0 : 1; h.sure += (to - h.sure) * (1 - Math.exp(-dt * (to ? 9 : 16))); if (Math.abs(to - h.sure) < 0.01) h.sure = to;
+    const full = still ? 0 : mode === 'hand' ? 0.9 : moves ? 1 : mode === 'rise' ? 1 - soft(h.out, 0.05, RISE[0] + 0.40) : 0; h.magic += (full - h.magic) * (1 - Math.exp(-dt * (moves ? 5 : 18))); if (!full && h.magic < 0.01) h.magic = 0;
+    if (mode === 'rise') dark = Math.max(dark, 0.50); if (moves) { if (mode !== 'hand' || !still) dark = Math.max(dark, mode === 'hand' ? 0.34 : 0.62); } }
   const k = 1 - Math.exp(-dt * (dark > dusk ? 5 : 1.7)); dusk += (dark - dusk) * k; if (Math.abs(dark - dusk) < 0.006) dusk = dark; }
-const strange = () => dusk > 0 || dice.some(d => d.hy && (d.hy.awake > 0 || d.hy.flash > 0 || d.hy.sure < 1 || d.hy.out < 2));
+const strange = () => dusk > 0 || dice.some(d => d.hy && (d.hy.awake > 0 || d.hy.magic > 0 || d.hy.flash > 0 || d.hy.sure < 1 || d.hy.out < 2));
 let base = 75, dice = [make(20)], die = dice[0];   // die: the one that plays in a scene
 let half = [100, 100], mid = [100, 100], deep = 170, dist = 1100, fine = [1, 1];   // fine: how sharp the picture is while something moves, and during a scene
 function fit() {   // the opening of the box is the screen without its rim
@@ -909,7 +920,7 @@ function draw(sharp) {
   gl.useProgram(main.p); at = main.where; place(w, h); shine();
   const seen = dice.filter(d => !(epic.on && epic.gone && d === die) && !(epic.on && d !== die && epic.away >= 1)), two = [0, 1].map(i => seen[i] ?? seen[0] ?? dice[0]); deal(two); gl.activeTexture(gl.TEXTURE1);
   gl.uniform1i(at.uDice, seen.length); gl.uniform3fv(at['uC[0]'], two.flatMap(d => d.p)); gl.uniform3fv(at['uWin[0]'], two.flatMap(d => d.kind.TOP[d.kind.hyper ? 0 : (d.n || 1) - 1])); gl.uniform1fv(at['uB[0]'], two.map(d => d.r)); gl.uniformMatrix3fv(at['uR[0]'], false, two.flatMap(d => turned(d.q))); gl.uniform4fv(at['uState[0]'], two.flatMap(d => [d.hot, d.cold, d.pick, d.cold * epic.red]));
-  if (at['uHy[0]']) { gl.uniform4fv(at['uHy[0]'], two.flatMap(d => d.hy ? [1, d.hy.t, d.hy.flash, d.hy.sure] : [0, 0, 0, 0])); gl.uniform4fv(at['uHv[0]'], two.flatMap(d => d.hy ? tesseract(d) : Array(64).fill(0))); const f = two.map(d => d.hy ? whereFigure(d) : Array(11).fill(0)); gl.uniform3fv(at['uFig3[0]'], f.flatMap(x => x.slice(0, 9))); gl.uniform2fv(at['uFigHow[0]'], f.flatMap(x => x.slice(9))); gl.uniform4fv(at['uGly[0]'], two.flatMap(d => d.hy ? figuresOf(d) : Array(12).fill(-1))); }
+  if (at['uHy[0]']) { gl.uniform4fv(at['uHy[0]'], two.flatMap(d => d.hy ? [1, d.hy.t, d.hy.flash, d.hy.sure] : [0, 0, 0, 0])); gl.uniform4fv(at['uHv[0]'], two.flatMap(d => d.hy ? tesseract(d) : Array(64).fill(0))); const f = two.map(d => d.hy ? whereFigure(d) : Array(12).fill(0)); gl.uniform3fv(at['uFig3[0]'], f.flatMap(x => x.slice(0, 9))); gl.uniform3fv(at['uFigHow[0]'], f.flatMap(x => x.slice(9))); gl.uniform4fv(at['uGly[0]'], two.flatMap(d => d.hy ? figuresOf(d) : Array(12).fill(-1))); }
   gl.drawArrays(gl.TRIANGLES, 0, 3); if (cover.on) { if (!epic.on) epic.quads = []; leaves(); } if (epic.on || cover.on) lights(w, h);
 }
 
